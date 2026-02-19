@@ -1,10 +1,18 @@
 import os
 from pathlib import Path
+from dotenv import load_dotenv  # <--- Esto es lo nuevo
+
+# Cargar las variables del archivo .env
+load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-tu-clave-aqui'
-DEBUG = True
+# Lee la clave secreta desde el archivo .env (o usa una por defecto si falla)
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-clave-default-segura')
+
+# Lee el modo debug del archivo .env (True/False)
+DEBUG = os.getenv('DEBUG', 'True') == 'True'
+
 ALLOWED_HOSTS = ['*']
 
 INSTALLED_APPS = [
@@ -19,7 +27,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',  # Estilos en producción
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -60,30 +68,26 @@ TIME_ZONE = 'America/Caracas'
 USE_I18N = True
 USE_TZ = True
 
-# --- ARCHIVOS ESTÁTICOS (ESTILOS) ---
 STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
-# --- SEGURIDAD ---
 CSRF_TRUSTED_ORIGINS = ['http://localhost:8000', 'http://127.0.0.1:8000']
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
 
-# --- REDIRECCIONES ---
 LOGIN_URL = 'login' 
 LOGIN_REDIRECT_URL = 'lista_tickets'
 LOGOUT_REDIRECT_URL = 'login'
 
-# --- CONFIGURACIÓN DE CORREO REAL (GMAIL) ---
-#
+# --- CONFIGURACIÓN DE CORREO  ---
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 
-# ⚠️ DATOS SENSIBLES: REEMPLAZA ESTO CON TU INFO REAL ⚠️
-EMAIL_HOST_USER = 'barbix1356@gmail.com'  # <--- PON AQUÍ TU GMAIL
-EMAIL_HOST_PASSWORD = 'zxxa gaib egzd ifvg'  # <--- TU CONTRASEÑA DE APLICACIÓN (16 letras)
-DEFAULT_FROM_EMAIL = 'Soporte SENIAT <barbix1356@gmail.com>'
+
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
+DEFAULT_FROM_EMAIL = f'Soporte SENIAT <{EMAIL_HOST_USER}>'
