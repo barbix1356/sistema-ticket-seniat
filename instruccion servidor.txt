@@ -1,0 +1,14 @@
+Para encender el servidor del sistema SENIAT en Maturín y continuar con la configuración, sigue estos pasos en el orden exacto:
+
+Abrir la Terminal: Presiona la tecla Windows, escribe CMD y presiona Enter.
+
+Entrar a la carpeta del proyecto: Copia y pega el siguiente comando para ubicarte en el directorio correcto:
+cd C:\Users\Barbie\Desktop\proyecto_seniat.
+
+Activar el entorno virtual: Ejecuta este comando para cargar las librerías necesarias:
+venv\Scripts\activate.
+
+Iniciar el servidor con Waitress: Copia y pega el comando de ejecución asegurándote de no incluir ningún símbolo extra al inicio:
+waitress-serve --listen=0.0.0.0:8000 config_seniat.wsgi:application
+
+Una vez que la terminal muestre el mensaje Serving on http://0.0.0.0:8000, el sistema estará activo. Podrás ingresar desde tu navegador en la dirección http://localhost:8000.

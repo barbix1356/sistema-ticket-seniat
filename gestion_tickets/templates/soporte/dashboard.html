@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold" style="color: var(--azul-seniat);">📋 Reporte de Fallas - SENIAT</h2>
+        <div>
+            <a href="{% url 'exportar_excel' %}" class="btn btn-success shadow-sm">📗 Descargar Excel</a>
+            <a href="{% url 'exportar_pdf' %}" class="btn btn-danger shadow-sm">📕 Descargar PDF</a>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-7">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-dark text-white fw-bold">📊 Fallas por Coordinación</div>
+                <div class="card-body"><canvas id="chartBarra"></canvas></div>
+            </div>
+        </div>
+        <div class="col-md-5">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-primary text-white fw-bold">🍕 Equipos Críticos</div>
+                <div class="card-body"><canvas id="chartTorta"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-3 text-center">
+        <a href="{% url 'lista_tickets' %}" class="btn btn-outline-primary">⬅️ Volver al Listado</a>
+    </div>
+</div>
+
+<script>
+    new Chart(document.getElementById('chartBarra'), {
+        type: 'bar',
+        data: {
+            labels: {{ labels_areas|safe }},
+            datasets: [{ label: 'Tickets', data: {{ data_areas|safe }}, backgroundColor: 'rgba(0, 51, 102, 0.7)' }]
+        }
+    });
+    new Chart(document.getElementById('chartTorta'), {
+        type: 'pie',
+        data: {
+            labels: {{ labels_equipos|safe }},
+            datasets: [{ data: {{ data_equipos|safe }}, backgroundColor: ['#dc3545', '#fd7e14', '#ffc107', '#20c997', '#0d6efd'] }]
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow border-0">
+            <div class="card-header text-dark" style="background-color: #ffc107;">
+                <h4 class="mb-0">✏️ Editar Usuario: {{ usuario.username }}</h4>
+            </div>
+            <div class="card-body p-4 bg-white">
+                <form method="post">
+                    {% csrf_token %} <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Nombre</label>
+                            <input type="text" name="first_name" class="form-control" value="{{ usuario.first_name }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Apellido</label>
+                            <input type="text" name="last_name" class="form-control" value="{{ usuario.last_name }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Correo Electrónico</label>
+                        <input type="email" name="email" class="form-control" value="{{ usuario.email }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Coordinación</label>
+                        <select name="area" class="form-select" required>
+                            <option value="">---------</option>
+                            {% for a in coordinaciones %}
+                                <option value="{{ a.id }}" {% if usuario.perfilusuario.area.id == a.id %}selected{% endif %}>
+                                    {{ a.nombre_area }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Cargo / Rol</label>
+                        <select name="cargo" class="form-select">
+                            <option value="Funcionario" {% if cargo_actual == 'Funcionario' %}selected{% endif %}>Funcionario</option>
+                            <option value="Soporte" {% if cargo_actual == 'Soporte' %}selected{% endif %}>Soporte Técnico</option>
+                            
+                            {% if user.perfilusuario.cargo == 'Administrador' or user.is_superuser %}
+                                <option value="Administrador" {% if cargo_actual == 'Administrador' %}selected{% endif %}>Administrador</option>
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-warning fw-bold">💾 Actualizar Datos</button>
+                        <a href="{% url 'listar_usuarios' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

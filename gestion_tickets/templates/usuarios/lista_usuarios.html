@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <h1 class="mt-4">👥 Directorio de Usuarios</h1>
+    
+    <div class="card mb-4 shadow-sm mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center bg-light">
+            <div>
+                <i class="fas fa-table me-1"></i>
+                Usuarios Registrados
+            </div>
+            <a href="{% url 'crear_usuario' %}" class="btn btn-success btn-sm">
+                + Nuevo Usuario
+            </a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover table-bordered">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Nombre Completo</th>
+                            <th>Correo</th>
+                            <th>Rol</th>
+                            <th>Coordinación</th>
+                            <th class="text-center" style="width: 150px;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in usuarios %}
+                        <tr>
+                            <td class="fw-bold">
+                                {{ u.username }}
+                                {% if u.is_superuser %}
+                                    <span class="badge bg-warning text-dark" style="font-size: 0.7em;">👑 Super</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ u.get_full_name|default:"-" }}</td>
+                            <td>{{ u.email|default:"-" }}</td>
+                            <td>
+                                {% if u.perfilusuario.cargo == 'Administrador' %}
+                                    <span class="badge bg-danger">Gerente/Admin</span>
+                                {% elif u.perfilusuario.cargo == 'Soporte' %}
+                                    <span class="badge bg-primary">Soporte Técnico</span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark border">Funcionario</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ u.perfilusuario.area.nombre_area|default:"Sin asignar" }}</td>
+                            
+                            <td class="text-center">
+                                <div class="btn-group" role="group">
+                                    
+                                    <a href="{% url 'editar_usuario' u.id %}" class="btn btn-sm btn-outline-primary" title="Editar Datos">
+                                        ✏️
+                                    </a>
+
+                                    {% with cargo_mi=user.perfilusuario.cargo cargo_dest=u.perfilusuario.cargo %}
+                                        
+                                        {% if user.is_superuser %}
+                                            <a href="{% url 'cambiar_password_admin' u.id %}" class="btn btn-sm btn-outline-warning" title="Resetear Contraseña">
+                                                🔑
+                                            </a>
+                                        
+                                        {% elif cargo_mi == 'Administrador' and not u.is_superuser %}
+                                            <a href="{% url 'cambiar_password_admin' u.id %}" class="btn btn-sm btn-outline-warning" title="Resetear Contraseña">
+                                                🔑
+                                            </a>
+
+                                        {% elif cargo_mi == 'Soporte' and cargo_dest != 'Administrador' and cargo_dest != 'Soporte' and not u.is_superuser %}
+                                            <a href="{% url 'cambiar_password_admin' u.id %}" class="btn btn-sm btn-outline-warning" title="Resetear Contraseña">
+                                                🔑
+                                            </a>
+                                        
+                                        {% endif %}
+                                    {% endwith %}
+
+                                    <a href="{% url 'eliminar_usuario' u.id %}" class="btn btn-sm btn-outline-danger" title="Eliminar Usuario" onclick="return confirm('¿Estás seguro de eliminar a {{ u.username }}?');">
+                                        🗑️
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                No hay usuarios registrados.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

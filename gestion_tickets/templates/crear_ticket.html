@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h4 class="mb-0">🆕 Reportar Nueva Falla Técnica</h4>
+            </div>
+            <div class="card-body p-4 bg-white">
+                
+                <div class="alert alert-info py-2 mb-4 small">
+                    ℹ️ <strong>Nota:</strong> Su reporte será enviado directamente al equipo de Soporte Técnico.
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row g-3">
+                        {% if cargo != 'Funcionario' %}
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Funcionario afectado:</label>
+                                {{ form.usuario }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Coordinación (Automática):</label>
+                                {{ form.area }}
+                            </div>
+                        {% else %}
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Funcionario:</label>
+                                <input type="text" class="form-control bg-light" value="{{ user.get_full_name }}" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Coordinación:</label>
+                                <input type="text" class="form-control bg-light" value="{{ user.perfilusuario.area.nombre_area }}" readonly>
+                            </div>
+                        {% endif %}
+
+                        <div class="col-12 mb-3">
+                            <label class="form-label fw-bold">¿Qué equipo presenta la falla?</label>
+                            {{ form.equipo }}
+                            <div class="form-text">Seleccione el equipo por su **Número de Bien Nacional**.</div>
+                        </div>
+
+                        <div class="col-12 mb-4">
+                            <label class="form-label fw-bold text-primary">Descripción detallada del problema:</label>
+                            {{ form.descripcion_incidente }}
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between border-top pt-4">
+                        <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary">← Volver al listado</a>
+                        <button type="submit" class="btn btn-primary btn-lg px-5 shadow-sm">
+                            Enviar Reporte 🚀
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const selectUsuario = document.getElementById('id_usuario');
+        const selectArea = document.getElementById('id_area');
+
+        if (selectUsuario && selectArea) {
+            selectUsuario.addEventListener('change', function() {
+                const userId = this.value;
+                if (userId) {
+                    // Llamada AJAX a la nueva ruta
+                    fetch(`{% url 'obtener_area_usuario' %}?user_id=${userId}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.area_id) {
+                                selectArea.value = data.area_id;
+                            } else {
+                                selectArea.value = ""; // Limpiar si no tiene área
+                            }
+                        });
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

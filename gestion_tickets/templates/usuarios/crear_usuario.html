@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-lg border-0">
+            <div class="card-header text-white" style="background-color: var(--azul-seniat);">
+                <h4 class="mb-0 py-2">👤 Registrar Nuevo Usuario</h4>
+            </div>
+            
+            <div class="card-body p-4 bg-white">
+                <p class="text-muted small">Complete todos los campos para dar de alta a un funcionario en el sistema.</p>
+                <hr>
+                
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" style="color: var(--azul-seniat);">
+                            {{ field.label }}
+                        </label>
+                        
+                        {{ field }} 
+
+                        {% if field.help_text %}
+                            <div class="form-text text-muted small">{{ field.help_text }}</div>
+                        {% endif %}
+                        
+                        {% for error in field.errors %}
+                            <div class="text-danger small fw-bold">⚠️ {{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn text-white btn-lg shadow-sm" style="background-color: var(--azul-seniat);">
+                            💾 Guardar Usuario
+                        </button>
+                        <a href="{% url 'listar_usuarios' %}" class="btn btn-outline-secondary">
+                            Cancelar y volver
+                        </a>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer bg-light text-center py-3">
+                <small class="text-muted">División de Informática - SENIAT Maturín</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        var inputs = document.querySelectorAll('input, select, textarea');
+        inputs.forEach(function(input) {
+            if (input.tagName === 'SELECT') {
+                input.classList.add('form-select');
+            } else {
+                input.classList.add('form-control');
+            }
+        });
+    });
+</script>
+{% endblock %}

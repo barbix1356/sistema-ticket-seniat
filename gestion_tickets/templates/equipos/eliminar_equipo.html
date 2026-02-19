@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 text-center">
+        <div class="card border-danger shadow">
+            <div class="card-body p-5">
+                <h3 class="text-danger">⚠️ ¿Eliminar Equipo?</h3>
+                <p class="lead">Vas a borrar el equipo: <strong>{{ equipo.numero_bien }}</strong></p>
+                <form method="post" class="mt-4">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-lg">Confirmar Eliminación</button>
+                    <a href="{% url 'listar_equipos' %}" class="btn btn-secondary btn-lg">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

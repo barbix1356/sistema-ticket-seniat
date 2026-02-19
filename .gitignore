@@ -1,0 +1,11 @@
+# Django
+*.pyc
+__pycache__
+db.sqlite3
+/media
+/static
+
+# Entorno Virtual (ajusta el nombre si tu carpeta se llama distinto, ej: venv, env)
+venv/
+env/
+.env
