@@ -13,7 +13,13 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-clave-default-segura')
 # Lee el modo debug del archivo .env (True/False)
 DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = ['*']
+# --- SEGURIDAD DE HOSTS ---
+# Define qué dominios o IPs tienen permiso para servir esta aplicación.
+# En un entorno local, por defecto permitimos localhost.
+# Para producción, leemos la lista de dominios autorizados desde el archivo .env
+# separándolos por comas (ej: "misistema.com,192.168.1.50").
+allowed_hosts_env = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1]')
+ALLOWED_HOSTS = allowed_hosts_env.split(',')
 
 INSTALLED_APPS = [
     'gestion_tickets',
