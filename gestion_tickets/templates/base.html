@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -9,9 +10,9 @@
     
     <style>
         :root {
-            --azul-seniat: #003366; /* Azul Institucional */
+            --azul-seniat:#020117; 
             --rojo-seniat: #d32f2f;
-            --gris-fondo: #f4f6f6;
+            --gris-fondo: #f8f9fa;
         }
 
         body {
@@ -21,59 +22,82 @@
 
         .navbar-seniat {
             background-color: var(--azul-seniat);
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            padding: 0.5rem 1.5rem;
+        }
+
+        /* AJUSTE DEL LOGO: Eliminamos el filtro invert para que se vea el color real */
+        .navbar-brand img {
+            height: 45px;
+            width: auto;
+            margin-right: 15px;
         }
 
         .sidebar {
             min-height: 100vh;
             background-color: white;
-            border-right: 1px solid #dee2e6;
-            padding-top: 20px;
+            border-right: 1px solid #e0e0e0;
+            padding-top: 1.5rem;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.02);
         }
 
         .nav-link {
-            color: #333;
+            color: #444;
             font-weight: 500;
-            padding: 10px 15px;
-            border-radius: 5px;
-            margin-bottom: 5px;
-            transition: all 0.3s;
+            padding: 0.8rem 1.2rem;
+            border-radius: 8px;
+            margin: 0.2rem 0.8rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
         }
 
         .nav-link:hover {
-            background-color: #e9ecef;
+            background-color: #f0f2f5;
             color: var(--azul-seniat);
-            transform: translateX(5px);
+            transform: translateX(4px);
         }
 
         .nav-link.active {
             background-color: var(--azul-seniat);
-            color: white;
+            color: white !important;
+        }
+
+        .sidebar-heading {
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            color: #888;
+            margin: 1.5rem 1.2rem 0.5rem;
         }
 
         .btn-stats {
-            background: linear-gradient(45deg, #17a2b8, #138496);
+            background: linear-gradient(135deg, #004a99, #003366);
             color: white !important;
-            box-shadow: 0 4px 6px rgba(23, 162, 184, 0.3);
+        }
+
+        .badge-cargo {
+            background-color: rgba(255,255,255,0.2);
+            font-size: 0.7rem;
+            vertical-align: middle;
         }
     </style>
 </head>
 <body>
 
-    <nav class="navbar navbar-dark navbar-seniat sticky-top px-3">
-        <a class="navbar-brand fw-bold" href="{% url 'lista_tickets' %}">
-            🏛️ SENIAT - Gestión Técnica
+    <nav class="navbar navbar-dark navbar-seniat sticky-top">
+        <a class="navbar-brand d-flex align-items-center fw-bold" href="{% url 'lista_tickets' %}">
+            <img src="{% static 'img/logo_seniat.png' %}" alt="SENIAT">
+            <span class="d-none d-sm-inline">Gestión de Tickets</span>
         </a>
+        
         <div class="d-flex align-items-center text-white">
-            <span class="me-3 d-none d-md-block">
-                Hola, <strong>{{ user.first_name|default:user.username }}</strong> 
-                <small class="badge bg-light text-dark ms-2">
-                    {% if user.perfilusuario.cargo == 'Soporte' %}Soporte Técnico{% else %}{{ user.perfilusuario.cargo|default:"Funcionario" }}{% endif %}
-                </small>
-            </span>
-            <form action="{% url 'logout' %}" method="post" class="d-inline">
+            <div class="text-end me-3 d-none d-md-block">
+                <div class="small lh-1">{{ user.get_full_name|default:user.username }}</div>
+                <span class="badge badge-cargo text-uppercase">{{ user.perfilusuario.cargo|default:"Funcionario" }}</span>
+            </div>
+            <form action="{% url 'logout' %}" method="post" class="m-0">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-outline-light btn-sm">Cerrar Sesión ➔</button>
+                <button type="submit" class="btn btn-sm btn-outline-light rounded-pill px-3">Salir</button>
             </form>
         </div>
     </nav>
@@ -86,53 +110,46 @@
                     <ul class="nav flex-column">
                         
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'lista_tickets' %}">
-                                🏠 Inicio / Mis Tickets
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'crear_ticket' %}">
-                                ➕ Nuevo Reporte
+                            <a class="nav-link {% if request.resolver_match.url_name == 'lista_tickets' %}active{% endif %}" href="{% url 'lista_tickets' %}">
+                                🏠 Inicio
                             </a>
                         </li>
 
                         {% if user.perfilusuario.cargo == 'Soporte' or user.perfilusuario.cargo == 'Administrador' or user.is_superuser %}
-                            <hr class="my-3">
-                            <h6 class="sidebar-heading px-3 mt-2 mb-1 text-muted text-uppercase small fw-bold">
-                                🛠️ Soporte Técnico
-                            </h6>
                             
+                            <h6 class="sidebar-heading text-uppercase fw-bold">Configuración</h6>
                             <li class="nav-item">
-                                <a class="nav-link btn-stats mb-2" href="{% url 'dashboard_soporte' %}">
-                                    📊 Ver Estadísticas
+                                <a class="nav-link {% if 'usuarios' in request.path %}active{% endif %}" href="{% url 'listar_usuarios' %}">
+                                    👥 Usuarios
+                                </a>
+                            </li>
+
+                            <h6 class="sidebar-heading text-uppercase fw-bold">Soporte Técnico</h6>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'lista_tickets' and 'usuarios' not in request.path %}active{% endif %}" href="{% url 'lista_tickets' %}">
+                                    🎫 Gestionar Tickets
                                 </a>
                             </li>
 
                             <li class="nav-item">
-                                <a class="nav-link" href="{% url 'listar_equipos' %}">
-                                    💻 Inventario Equipos
+                                <a class="nav-link {% if 'equipos' in request.path %}active{% endif %}" href="{% url 'listar_equipos' %}">
+                                    💻 Gestionar equipos
                                 </a>
                             </li>
-                        {% endif %}
 
-                        {% if user.perfilusuario.cargo == 'Soporte' or user.perfilusuario.cargo == 'Administrador' or user.is_superuser %}
-                            <hr class="my-3">
-                            <h6 class="sidebar-heading px-3 mt-2 mb-1 text-muted text-uppercase small fw-bold">
-                                ⚙️ Administración
-                            </h6>
+                            <h6 class="sidebar-heading text-uppercase fw-bold">Analítica</h6>
                             <li class="nav-item">
-                                <a class="nav-link" href="{% url 'listar_usuarios' %}">
-                                    👤 Gestionar Usuarios
+                                <a class="nav-link btn-stats" href="{% url 'dashboard_reportes' %}">
+                                    📊 Reportes
                                 </a>
                             </li>
-                            
-                            {% if user.perfilusuario.cargo == 'Administrador' or user.is_superuser %}
+
+                        {% else %}
                             <li class="nav-item">
-                                <a class="nav-link" href="{% url 'exportar_excel' %}">
-                                    📥 Reporte Global 
+                                <a class="nav-link" href="{% url 'crear_ticket' %}">
+                                    ➕ Crear Reporte
                                 </a>
                             </li>
-                            {% endif %}
                         {% endif %}
 
                     </ul>
@@ -140,17 +157,21 @@
             </nav>
 
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+                
                 {% if messages %}
                     {% for message in messages %}
-                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show border-0 shadow-sm" role="alert">
                             {{ message }}
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                         </div>
                     {% endfor %}
                 {% endif %}
 
-                {% block content %}
-                {% endblock %}
+                <div class="card border-0 shadow-sm p-4">
+                    {% block content %}
+                    {% endblock %}
+                </div>
+                
             </main>
         </div>
     </div>

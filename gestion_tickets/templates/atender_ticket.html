@@ -7,11 +7,11 @@
             <div class="card-header bg-dark text-white"><h5 class="mb-0">📋 Detalles del Incidente</h5></div>
             <div class="card-body">
                 <p><strong>Estatus:</strong> 
-                    <span class="badge {% if ticket.estado.nombre_estado == 'Abierto' %}bg-warning text-dark{% else %}bg-success{% endif %}">
-                        {{ ticket.estado.nombre_estado }}
+                    <span class="badge {% if ticket.estado == 'Abierto' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                        {{ ticket.estado }}
                     </span>
                 </p>
-                <p><strong>Funcionario:</strong> {{ ticket.usuario.get_full_name }}</p>
+                <p><strong>Funcionario:</strong> {{ ticket.usuario.get_full_name|default:ticket.usuario.username }}</p>
                 <p><strong>Coordinación:</strong> {{ ticket.area.nombre_area }}</p>
                 <p><strong>Equipo:</strong> {{ ticket.equipo.marca }} (BN: {{ ticket.equipo.numero_bien }})</p>
                 <hr>
@@ -26,11 +26,11 @@
             {% if solo_lectura %}
                 <div class="card-header bg-success text-white"><h5 class="mb-0">✅ Informe Técnico Final</h5></div>
                 <div class="card-body p-4 text-center">
-                    {% if ticket.estado.nombre_estado == 'Cerrado' %}
-                        <div class="alert alert-info py-2 mb-4">Caso resuelto el {{ ticket.seguimiento.fecha_cierre|date:"d/m/Y" }}</div>
+                    {% if ticket.estado == 'Cerrado' %}
+                        <div class="alert alert-info py-2 mb-4">Caso resuelto el {{ ticket.fecha_cierre|date:"d/m/Y" }}</div>
                         <label class="fw-bold d-block text-start mb-2">Solución Aplicada:</label>
                         <div class="p-4 bg-white border rounded text-start shadow-sm mb-4" style="min-height: 150px;">
-                            {{ ticket.seguimiento.comentario_tecnico }}
+                            {{ ticket.comentario_tecnico }}
                         </div>
                     {% else %}
                         <div class="py-5"><h4 class="text-muted">⏳ Ticket en Proceso</h4></div>
@@ -38,18 +38,16 @@
                     <a href="{% url 'lista_tickets' %}" class="btn btn-primary px-5">Regresar</a>
                 </div>
             {% else %}
-                <div class="card-header {% if editando_cerrado %}bg-danger{% else %}bg-primary{% endif %} text-white">
-                    <h5 class="mb-0">🛠️ {% if editando_cerrado %}Modificando Historial{% else %}Gestión de Soporte Técnico{% endif %}</h5>
+                <div class="card-header {% if ticket.estado == 'Cerrado' %}bg-danger{% else %}bg-primary{% endif %} text-white">
+                    <h5 class="mb-0">🛠️ Gestión de Soporte Técnico</h5>
                 </div>
                 <div class="card-body p-4">
-                    <form method="post" novalidate> 
+                    <form method="post"> 
                         {% csrf_token %}
                         <div class="mb-4">
                             <label class="form-label fw-bold">Nivel de Prioridad Real:</label>
                             {{ form_prioridad.prioridad }}
-                            {% if not editando_cerrado %}
-                                <div class="form-text">Puede clasificar la prioridad ahora y cerrar el ticket después.</div>
-                            {% endif %}
+                            <div class="form-text">Clasifique la importancia del requerimiento.</div>
                         </div>
                         
                         <div class="mb-4">
@@ -60,14 +58,12 @@
                         <div class="d-flex justify-content-end gap-2 border-top pt-3">
                             <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary">Cancelar</a>
                             
-                            {% if not editando_cerrado %}
-                                <button type="submit" name="action" value="clasificar" class="btn btn-info text-white shadow-sm">
-                                    💾 Solo Clasificar Prioridad
-                                </button>
-                            {% endif %}
+                            <button type="submit" name="action" value="clasificar" class="btn btn-info text-white shadow-sm">
+                                💾 Guardar Clasificación
+                            </button>
                             
                             <button type="submit" name="action" value="cerrar" class="btn btn-success px-4 shadow-sm">
-                                {% if editando_cerrado %}Guardar Cambios{% else %}✅ Finalizar y Cerrar{% endif %}
+                                ✅ Finalizar y Cerrar
                             </button>
                         </div>
                     </form>

@@ -55,6 +55,7 @@
                 <thead class="table-dark" style="background-color: var(--azul-seniat);">
                     <tr>
                         <th class="ps-3">ID</th>
+                        <th>Fecha</th>
                         <th>Funcionario</th>
                         <th>Coordinación</th>
                         <th class="text-center">Prioridad</th>
@@ -66,39 +67,41 @@
                     {% for t in tickets %}
                     <tr>
                         <td class="ps-3 fw-bold">#{{ t.id }}</td>
+                        <td class="small">{{ t.fecha_creacion|date:"d/m/Y H:i" }}</td>
                         <td>{{ t.usuario.get_full_name|default:t.usuario.username }}</td>
                         <td><span class="badge bg-light text-dark border">{{ t.area.nombre_area }}</span></td>
+                        
                         <td class="text-center">
-                            {% if t.prioridad %}
-                                {% if t.prioridad.nivel_prioridad == 'Alta' %}
-                                    <span class="badge bg-danger">⚠️ Alta</span>
-                                {% elif t.prioridad.nivel_prioridad == 'Media' %}
-                                    <span class="badge bg-warning text-dark">🔔 Media</span>
-                                {% else %}
-                                    <span class="badge bg-info text-dark">🟢 Baja</span>
-                                {% endif %}
+                            {% if t.prioridad == '1_Alta' %}
+                                <span class="badge bg-danger">⚠️ Alta</span>
+                            {% elif t.prioridad == '2_Media' %}
+                                <span class="badge bg-warning text-dark">🔔 Media</span>
+                            {% elif t.prioridad == '3_Baja' %}
+                                <span class="badge bg-info text-dark">🟢 Baja</span>
                             {% else %}
                                 <span class="badge bg-secondary border">⚪ Sin Clasificar</span>
                             {% endif %}
                         </td>
+
                         <td class="text-center">
-                            <span class="badge {% if t.estado.nombre_estado == 'Abierto' %}bg-primary{% else %}bg-success{% endif %}">
-                                {{ t.estado.nombre_estado }}
+                            <span class="badge {% if t.estado == 'Abierto' %}bg-primary{% elif t.estado == 'Cerrado' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                {{ t.estado }}
                             </span>
                         </td>
+
                         <td class="text-center">
                             <div class="btn-group gap-1">
-                                <a href="{% url 'atender_ticket' t.id %}" class="btn btn-sm {% if t.estado.nombre_estado == 'Cerrado' %}btn-outline-success{% else %}btn-warning shadow-sm{% endif %}">
-                                    {% if t.estado.nombre_estado == 'Cerrado' %}✅ Ver Informe{% else %}🛠️ Atender{% endif %}
+                                <a href="{% url 'atender_ticket' t.id %}" class="btn btn-sm {% if t.estado == 'Cerrado' %}btn-outline-success{% else %}btn-warning shadow-sm{% endif %}">
+                                    {% if t.estado == 'Cerrado' %}✅ Ver Informe{% else %}🛠️ Atender{% endif %}
                                 </a>
-                                {% if cargo_usuario != 'Funcionario' or t.estado.nombre_estado == 'Abierto' %}
-                                    <a href="{% url 'eliminar_ticket' t.id %}" class="btn btn-sm btn-outline-danger shadow-sm">🗑️</a>
+                                {% if cargo_usuario != 'Funcionario' or t.estado == 'Abierto' %}
+                                    <a href="{% url 'eliminar_ticket' t.id %}" class="btn btn-sm btn-outline-danger shadow-sm" onclick="return confirm('¿Eliminar reporte #{{ t.id }}?');">🗑️</a>
                                 {% endif %}
                             </div>
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="6" class="text-center py-5 text-muted">No se encontraron registros.</td></tr>
+                    <tr><td colspan="7" class="text-center py-5 text-muted">No se encontraron registros.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
