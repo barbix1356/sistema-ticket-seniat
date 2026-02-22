@@ -4,47 +4,124 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="fw-bold" style="color: var(--azul-seniat);">📋 Reporte de Fallas - SENIAT</h2>
-        <div>
-            <a href="{% url 'exportar_excel' %}" class="btn btn-success shadow-sm">📗 Descargar Excel</a>
-            <a href="{% url 'exportar_pdf' %}" class="btn btn-danger shadow-sm">📕 Descargar PDF</a>
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3 align-items-end">
+                <div class="col-lg-4">
+                    <h3 class="fw-bold mb-0" style="color: var(--azul-seniat);">📊 Reportes</h3>
+                    <p class="text-muted small mb-0">Rango: {{ fecha_inicio|date:"d/m/Y" }} - {{ hoy|date:"d/m/Y" }}</p>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Desde:</label>
+                    <input type="date" name="desde" class="form-control form-control-sm" value="{{ fecha_desde_val }}">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Hasta:</label>
+                    <input type="date" name="hasta" class="form-control form-control-sm" value="{{ fecha_hasta_val }}">
+                </div>
+
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">
+                        🔍 Ver Datos
+                    </button>
+                </div>
+
+                <div class="col-12 border-top mt-3 pt-2 d-flex gap-2 align-items-center">
+                    <span class="small fw-bold text-muted">Accesos rápidos:</span>
+                    <a href="?rango=semana" class="btn btn-xs {% if rango_sel == 'semana' %}btn-dark{% else %}btn-outline-dark{% endif %} py-0 px-2" style="font-size: 0.75rem;">Semana</a>
+                    <a href="?rango=mes" class="btn btn-xs {% if rango_sel == 'mes' %}btn-dark{% else %}btn-outline-dark{% endif %} py-0 px-2" style="font-size: 0.75rem;">Mes Actual</a>
+                    <a href="?rango=año" class="btn btn-xs {% if rango_sel == 'año' %}btn-dark{% else %}btn-outline-dark{% endif %} py-0 px-2" style="font-size: 0.75rem;">Año Fiscal</a>
+                    <a href="{% url 'dashboard_reportes' %}" class="btn btn-link btn-sm text-decoration-none ms-auto text-secondary">Resetear</a>
+                </div>
+            </form>
         </div>
     </div>
 
     <div class="row mb-4">
+        <div class="col-12 text-end">
+            <a href="{% url 'exportar_excel' %}?desde={{ fecha_desde_val }}&hasta={{ fecha_hasta_val }}&rango={{ rango_sel }}" class="btn btn-sm btn-success px-4 shadow-sm">
+                📗 Exportar Excel 
+            </a>
+            <a href="{% url 'exportar_pdf' %}?desde={{ fecha_desde_val }}&hasta={{ fecha_hasta_val }}&rango={{ rango_sel }}" class="btn btn-sm btn-danger px-4 shadow-sm">
+                📕 Generar PDF 
+            </a>
+        </div>
+    </div>
+
+    <div class="row mb-4 g-4">
         <div class="col-md-7">
             <div class="card shadow border-0 h-100">
-                <div class="card-header bg-dark text-white fw-bold"> Fallas por Coordinación</div>
-                <div class="card-body"><canvas id="chartBarra"></canvas></div>
+                <div class="card-header bg-dark text-white fw-bold">📉 Fallas por Coordinación </div>
+                <div class="card-body">
+                    <canvas id="chartBarra" style="max-height: 350px;"></canvas>
+                </div>
             </div>
         </div>
         <div class="col-md-5">
             <div class="card shadow border-0 h-100">
-                <div class="card-header bg-primary text-white fw-bold"> Equipos Críticos</div>
-                <div class="card-body"><canvas id="chartTorta"></canvas></div>
+                <div class="card-header bg-primary text-white fw-bold">⚠️ Equipos Críticos </div>
+                <div class="card-body">
+                    <canvas id="chartTorta" style="max-height: 350px;"></canvas>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="mt-3 text-center">
-        <a href="{% url 'lista_tickets' %}" class="btn btn-outline-primary">⬅️ Volver al Listado</a>
+    <div class="text-center mb-5">
+        <a href="{% url 'inicio' %}" class="btn btn-outline-secondary px-4">🏠 Volver al Inicio</a>
     </div>
 </div>
 
 <script>
-    new Chart(document.getElementById('chartBarra'), {
+    // 1. Configuración del Gráfico de Barras 
+    const ctxBarra = document.getElementById('chartBarra').getContext('2d');
+    new Chart(ctxBarra, {
         type: 'bar',
         data: {
             labels: {{ labels_areas|safe }},
-            datasets: [{ label: 'Tickets', data: {{ data_areas|safe }}, backgroundColor: 'rgba(0, 51, 102, 0.7)' }]
+            datasets: [{
+                label: 'Cantidad de Fallas',
+                data: {{ data_areas|safe }},
+                backgroundColor: 'rgba(2, 1, 23, 0.8)',
+                borderColor: '#020117',
+                borderWidth: 1,
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1, color: '#666' }, grid: { drawBorder: false } },
+                x: { ticks: { color: '#666' }, grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
         }
     });
-    new Chart(document.getElementById('chartTorta'), {
-        type: 'pie',
+
+    // 2. Configuración del Gráfico de Equipos Críticos
+    const ctxTorta = document.getElementById('chartTorta').getContext('2d');
+    new Chart(ctxTorta, {
+        type: 'doughnut',
         data: {
             labels: {{ labels_equipos|safe }},
-            datasets: [{ data: {{ data_equipos|safe }}, backgroundColor: ['#dc3545', '#fd7e14', '#ffc107', '#20c997', '#0d6efd'] }]
+            datasets: [{
+                data: {{ data_equipos|safe }},
+                backgroundColor: ['#d32f2f', '#f57c00', '#fbc02d', '#388e3c', '#0288d1'],
+                borderWidth: 2,
+                hoverOffset: 15
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { padding: 20, usePointStyle: true, font: { size: 11 } } },
+                tooltip: { callbacks: { label: function(context) { return ` ${context.label}: ${context.raw} fallas`; } } }
+            },
+            cutout: '65%'
         }
     });
 </script>

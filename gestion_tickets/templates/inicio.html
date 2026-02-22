@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-fluid py-2">
+    
+    <div class="row mb-4">
+        <div class="col-12 text-center text-md-start">
+            <h1 class="fw-bold" style="color: var(--azul-seniat);">¡Hola, {{ user.first_name|default:user.username }}!</h1>
+            <p class="text-muted">Panel de Control de Soporte Técnico - Maturín</p>
+        </div>
+    </div>
+
+    {% if user.perfilusuario.cargo != 'Funcionario' or user.is_superuser %}
+        
+        {% if tickets_nuevos_count > 0 %}
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card bg-danger text-white border-0 shadow-sm animate-pulse-red" style="border-radius: 12px;">
+                    <div class="card-body d-flex justify-content-between align-items-center p-3 px-4">
+                        <div class="d-flex align-items-center">
+                            <div class="display-5 me-3">🔔</div>
+                            <div>
+                                <h5 class="fw-bold mb-0">¡Atención! Tienes {{ tickets_nuevos_count }} tickets sin revisar</h5>
+                                <p class="text-white-50 small mb-0">Revisa la bandeja para atender las solicitudes de los funcionarios.</p>
+                            </div>
+                        </div>
+                        <a href="{% url 'lista_tickets' %}?estado=Abierto" class="btn btn-light text-danger fw-bold px-4 shadow-sm">
+                            Atender ahora <i class="bi bi-arrow-right-circle-fill ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-white" style="background: linear-gradient(135deg, #0d6efd, #0a58ca);">
+                    <div class="card-body d-flex justify-content-between align-items-center p-4">
+                        <div>
+                            <h6 class="text-uppercase opacity-75 small fw-bold">Nuevos / Abiertos</h6>
+                            <h2 class="display-5 fw-bold mb-0">{{ abiertos }}</h2>
+                        </div>
+                        <div class="fs-1 opacity-25">📢</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-white" style="background: linear-gradient(135deg, #f57c00, #e65100);">
+                    <div class="card-body d-flex justify-content-between align-items-center p-4">
+                        <div>
+                            <h6 class="text-uppercase opacity-75 small fw-bold">En Proceso</h6>
+                            <h2 class="display-5 fw-bold mb-0">{{ proceso }}</h2>
+                        </div>
+                        <div class="fs-1 opacity-25">🛠️</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm text-white" style="background: linear-gradient(135deg, #198754, #146c43);">
+                    <div class="card-body d-flex justify-content-between align-items-center p-4">
+                        <div>
+                            <h6 class="text-uppercase opacity-75 small fw-bold">Cerrados / Resueltos</h6>
+                            <h2 class="display-5 fw-bold mb-0">{{ cerrados }}</h2>
+                        </div>
+                        <div class="fs-1 opacity-25">✅</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card bg-dark text-white shadow-sm border-0" style="border-radius: 12px; border-left: 5px solid #fbc02d !important;">
+                    <div class="card-body d-flex justify-content-between align-items-center py-3 px-4">
+                        <div class="d-flex align-items-center">
+                            <div class="display-6 me-3">🛠️</div>
+                            <div>
+                                <h5 class="fw-bold mb-0 text-warning">Auditoría de Equipos Críticos</h5>
+                                <p class="text-white-50 small mb-0">Revisar el historial y listado de equipos que han presentado fallas.</p>
+                            </div>
+                        </div>
+                        <a href="{% url 'equipos_con_falla' %}" class="btn btn-warning fw-bold px-4 shadow-sm">
+                            Ir a la Lista <i class="bi bi-arrow-right-circle-fill ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    {% endif %}
+
+    <div class="row g-4 mb-4">
+        <h5 class="fw-bold text-muted mb-0"></h5>
+        
+        {% if user.perfilusuario.cargo != 'Funcionario' or user.is_superuser %}
+            <div class="col-md-3">
+                <a href="{% url 'crear_ticket' %}" class="text-decoration-none text-dark">
+                    <div class="card border-0 shadow-sm h-100 hover-card bg-success-subtle">
+                        <div class="card-body text-center p-4">
+                            <div class="fs-2 mb-2">➕</div>
+                            <h6 class="fw-bold mb-0 text-success">Nuevo Reporte</h6>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="{% url 'lista_tickets' %}" class="text-decoration-none text-dark">
+                    <div class="card border-0 shadow-sm h-100 hover-card">
+                        <div class="card-body text-center p-4">
+                            <div class="fs-2 mb-2">🎫</div>
+                            <h6 class="fw-bold mb-0">Gestionar Tickets</h6>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="{% url 'listar_equipos' %}" class="text-decoration-none text-dark">
+                    <div class="card border-0 shadow-sm h-100 hover-card">
+                        <div class="card-body text-center p-4">
+                            <div class="fs-2 mb-2">🖥️</div>
+                            <h6 class="fw-bold mb-0">Inventario de Equipos</h6>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="{% url 'dashboard_reportes' %}" class="text-decoration-none text-dark">
+                    <div class="card border-0 shadow-sm h-100 hover-card">
+                        <div class="card-body text-center p-4">
+                            <div class="fs-2 mb-2">📈</div>
+                            <h6 class="fw-bold mb-0">Ver Estadísticas</h6>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        {% else %}
+            <div class="col-md-6">
+                <a href="{% url 'crear_ticket' %}" class="text-decoration-none text-dark">
+                    <div class="card border-0 shadow-sm h-100 hover-card bg-success-subtle">
+                        <div class="card-body text-center p-4">
+                            <div class="fs-2 mb-2">➕</div>
+                            <h6 class="fw-bold mb-0 text-success">Crear Nuevo Reporte</h6>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-6">
+                <a href="{% url 'lista_tickets' %}" class="text-decoration-none text-dark">
+                    <div class="card border-0 shadow-sm h-100 hover-card">
+                        <div class="card-body text-center p-4">
+                            <div class="fs-2 mb-2">🎫</div>
+                            <h6 class="fw-bold mb-0">Mis Reportes</h6>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<style>
+    .hover-card { transition: 0.3s; border-bottom: 3px solid transparent !important; }
+    .hover-card:hover { transform: translateY(-5px); border-bottom: 3px solid var(--azul-seniat) !important; box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; }
+    .animate-pulse-red { animation: pulse-red 2s infinite; }
+    @keyframes pulse-red {
+        0% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0.4); }
+        70% { box-shadow: 0 0 0 10px rgba(211, 47, 47, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0); }
+    }
+</style>
+{% endblock %}

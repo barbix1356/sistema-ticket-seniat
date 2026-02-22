@@ -1,74 +1,81 @@
 {% extends 'base.html' %}
-
 {% block content %}
-<div class="row">
-    <div class="col-md-5">
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-dark text-white"><h5 class="mb-0">📋 Detalles del Incidente</h5></div>
-            <div class="card-body">
-                <p><strong>Estatus:</strong> 
-                    <span class="badge {% if ticket.estado == 'Abierto' %}bg-warning text-dark{% else %}bg-success{% endif %}">
-                        {{ ticket.estado }}
-                    </span>
-                </p>
-                <p><strong>Funcionario:</strong> {{ ticket.usuario.get_full_name|default:ticket.usuario.username }}</p>
-                <p><strong>Coordinación:</strong> {{ ticket.area.nombre_area }}</p>
-                <p><strong>Equipo:</strong> {{ ticket.equipo.marca }} (BN: {{ ticket.equipo.numero_bien }})</p>
-                <hr>
-                <label class="fw-bold">Falla Reportada:</label>
-                <div class="p-3 bg-light border rounded mt-1">{{ ticket.descripcion_incidente }}</div>
+<div class="container py-2">
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-dark text-white fw-bold">
+                    📋 Detalles del Incidente
+                </div>
+                <div class="card-body">
+                    <p><strong>Estatus:</strong> 
+                        <span class="badge {% if ticket.estado == 'Abierto' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                            {{ ticket.estado }}
+                        </span>
+                    </p>
+                    <p><strong>Funcionario:</strong> {{ ticket.usuario.get_full_name|default:ticket.usuario.username }}</p>
+                    <p><strong>Coordinación:</strong> {{ ticket.area.nombre_area }}</p>
+                    <p><strong>Equipo:</strong> {{ ticket.equipo.marca }} (BN: {{ ticket.equipo.numero_bien }})</p>
+                    <hr>
+                    <label class="fw-bold mb-2">Falla Reportada:</label>
+                    <div class="p-3 bg-light rounded border italic">
+                        "{{ ticket.descripcion_incidente }}"
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-md-7">
-        <div class="card shadow border-0">
-            {% if solo_lectura %}
-                <div class="card-header bg-success text-white"><h5 class="mb-0">✅ Informe Técnico Final</h5></div>
-                <div class="card-body p-4 text-center">
-                    {% if ticket.estado == 'Cerrado' %}
-                        <div class="alert alert-info py-2 mb-4">Caso resuelto el {{ ticket.fecha_cierre|date:"d/m/Y" }}</div>
-                        <label class="fw-bold d-block text-start mb-2">Solución Aplicada:</label>
-                        <div class="p-4 bg-white border rounded text-start shadow-sm mb-4" style="min-height: 150px;">
-                            {{ ticket.comentario_tecnico }}
-                        </div>
-                    {% else %}
-                        <div class="py-5"><h4 class="text-muted">⏳ Ticket en Proceso</h4></div>
+        <div class="col-md-7">
+            <div class="card shadow border-primary">
+                <div class="card-header bg-primary text-white fw-bold">
+                    🛠️ Gestión de Soporte Técnico
+                </div>
+                <div class="card-body">
+
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} shadow-sm border-0 mb-3">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
                     {% endif %}
-                    <a href="{% url 'lista_tickets' %}" class="btn btn-primary px-5">Regresar</a>
-                </div>
-            {% else %}
-                <div class="card-header {% if ticket.estado == 'Cerrado' %}bg-danger{% else %}bg-primary{% endif %} text-white">
-                    <h5 class="mb-0">🛠️ Gestión de Soporte Técnico</h5>
-                </div>
-                <div class="card-body p-4">
-                    <form method="post"> 
+
+                    <form method="post">
                         {% csrf_token %}
-                        <div class="mb-4">
-                            <label class="form-label fw-bold">Nivel de Prioridad Real:</label>
-                            {{ form_prioridad.prioridad }}
-                            <div class="form-text">Clasifique la importancia del requerimiento.</div>
-                        </div>
                         
+                        {% if form.errors %}
+                            <div class="alert alert-danger p-2 shadow-sm border-0 mb-3">
+                                <strong class="small">Corrija lo siguiente:</strong>
+                                <ul class="mb-0 small">
+                                    {% for field in form %}
+                                        {% for error in field.errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
                         <div class="mb-4">
-                            <label class="form-label fw-bold text-primary">Informe de Reparación / Solución:</label>
-                            {{ form_seguimiento.comentario_tecnico }}
+                            <label class="fw-bold text-primary mb-2">Informe de Reparación / Solución:</label>
+                            {{ form.comentario_tecnico }}
+                            <small class="text-muted d-block mt-1">Sea específico con la solución aplicada para el historial del equipo.</small>
                         </div>
 
-                        <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                        <div class="d-flex justify-content-end gap-2">
                             <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary">Cancelar</a>
                             
-                            <button type="submit" name="action" value="clasificar" class="btn btn-info text-white shadow-sm">
-                                💾 Guardar Clasificación
+                            <button type="submit" name="action" value="guardar" class="btn btn-info text-white">
+                                💾 Guardar Cambios
                             </button>
-                            
-                            <button type="submit" name="action" value="cerrar" class="btn btn-success px-4 shadow-sm">
+
+                            <button type="submit" name="action" value="cerrar" class="btn btn-success">
                                 ✅ Finalizar y Cerrar
                             </button>
                         </div>
                     </form>
                 </div>
-            {% endif %}
+            </div>
         </div>
     </div>
 </div>

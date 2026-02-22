@@ -10,39 +10,42 @@
 
 <div class="card shadow-sm border-0 mb-4" style="background-color: #f8f9fa; border-left: 5px solid var(--azul-seniat) !important;">
     <div class="card-body">
-        <form method="get" class="row g-3 align-items-end">
+        <form method="get" class="row g-2 align-items-end">
+            
             {% if cargo_usuario != 'Funcionario' %}
             <div class="col-md-3">
-                <label class="form-label small fw-bold text-muted">Coordinación:</label>
-                <select name="area" class="form-select">
+                <label class="form-label small fw-bold text-muted mb-1">Coordinación:</label>
+                <select name="area" class="form-select form-select-sm">
                     <option value="">Todas</option>
                     {% for a in areas %}
-                        <option value="{{ a.id }}" {% if area_sel == a.id|slugify %}selected{% endif %}>{{ a.nombre_area }}</option>
+                        <option value="{{ a.id }}" {% if area_sel == a.id|stringformat:"s" %}selected{% endif %}>{{ a.nombre_area }}</option>
                     {% endfor %}
                 </select>
             </div>
             {% endif %}
-            <div class="col-md-3">
-                <label class="form-label small fw-bold text-muted">Prioridad:</label>
-                <select name="prioridad" class="form-select">
-                    <option value="">Todas</option>
-                    {% for p in prioridades %}
-                        <option value="{{ p.id }}" {% if prio_sel == p.id|slugify %}selected{% endif %}>{{ p.nivel_prioridad }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-bold text-muted">Estado:</label>
-                <select name="estado" class="form-select">
+            
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-muted mb-1">Estado:</label>
+                <select name="estado" class="form-select form-select-sm">
                     <option value="">Cualquiera</option>
                     {% for e in estados %}
-                        <option value="{{ e.id }}" {% if est_sel == e.id|slugify %}selected{% endif %}>{{ e.nombre_estado }}</option>
+                        <option value="{{ e.id }}" {% if est_sel == e.id|stringformat:"s" %}selected{% endif %}>{{ e.nombre_estado }}</option>
                     {% endfor %}
                 </select>
             </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-muted mb-1">Desde:</label>
+                <input type="date" name="desde" class="form-control form-control-sm" value="{{ fecha_desde_val }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-muted mb-1">Hasta:</label>
+                <input type="date" name="hasta" class="form-control form-control-sm" value="{{ fecha_hasta_val }}">
+            </div>
+
             <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100">🔍 Filtrar</button>
-                <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary">Limpiar</a>
+                <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold shadow-sm">🔍 Filtrar</button>
+                <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary btn-sm shadow-sm">Limpiar</a>
             </div>
         </form>
     </div>
@@ -57,8 +60,8 @@
                         <th class="ps-3">ID</th>
                         <th>Fecha</th>
                         <th>Funcionario</th>
-                        <th>Coordinación</th>
-                        <th class="text-center">Prioridad</th>
+                        <th>Equipo</th> 
+                        <th class="text-center">Aviso</th> 
                         <th class="text-center">Estado</th>
                         <th class="text-center">Acciones</th>
                     </tr>
@@ -69,17 +72,21 @@
                         <td class="ps-3 fw-bold">#{{ t.id }}</td>
                         <td class="small">{{ t.fecha_creacion|date:"d/m/Y H:i" }}</td>
                         <td>{{ t.usuario.get_full_name|default:t.usuario.username }}</td>
-                        <td><span class="badge bg-light text-dark border">{{ t.area.nombre_area }}</span></td>
+                        <td>{{ t.equipo.marca }} <br><small class="text-muted">BN: {{ t.equipo.numero_bien }}</small></td>
                         
                         <td class="text-center">
-                            {% if t.prioridad == '1_Alta' %}
-                                <span class="badge bg-danger">⚠️ Alta</span>
-                            {% elif t.prioridad == '2_Media' %}
-                                <span class="badge bg-warning text-dark">🔔 Media</span>
-                            {% elif t.prioridad == '3_Baja' %}
-                                <span class="badge bg-info text-dark">🟢 Baja</span>
+                            {% if t.estado == 'Cerrado' %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-3">
+                                    <i class="bi bi-check-circle-fill"></i> Resuelto
+                                </span>
+                            {% elif t.comentario_tecnico %}
+                                <span class="badge bg-info text-white shadow-sm px-3">
+                                    <i class="bi bi-gear-fill"></i> En proceso
+                                </span>
                             {% else %}
-                                <span class="badge bg-secondary border">⚪ Sin Clasificar</span>
+                                <span class="badge rounded-pill bg-danger shadow-sm px-3">
+                                    <i class="bi bi-megaphone-fill"></i> NUEVO
+                                </span>
                             {% endif %}
                         </td>
 
@@ -92,16 +99,21 @@
                         <td class="text-center">
                             <div class="btn-group gap-1">
                                 <a href="{% url 'atender_ticket' t.id %}" class="btn btn-sm {% if t.estado == 'Cerrado' %}btn-outline-success{% else %}btn-warning shadow-sm{% endif %}">
-                                    {% if t.estado == 'Cerrado' %}✅ Ver Informe{% else %}🛠️ Atender{% endif %}
+                                    {% if t.estado == 'Cerrado' %}✅ Informe{% else %}🛠️ Atender{% endif %}
                                 </a>
-                                {% if cargo_usuario != 'Funcionario' or t.estado == 'Abierto' %}
+                                
+                                <a href="{% url 'historial_equipo' t.equipo.id %}" class="btn btn-sm btn-info text-white shadow-sm" title="Historial de fallas">
+                                    📋 Historial
+                                </a>
+
+                                {% if cargo_usuario != 'Funcionario' %}
                                     <a href="{% url 'eliminar_ticket' t.id %}" class="btn btn-sm btn-outline-danger shadow-sm" onclick="return confirm('¿Eliminar reporte #{{ t.id }}?');">🗑️</a>
                                 {% endif %}
                             </div>
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="7" class="text-center py-5 text-muted">No se encontraron registros.</td></tr>
+                    <tr><td colspan="7" class="text-center py-5 text-muted">No se encontraron registros en estas fechas.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

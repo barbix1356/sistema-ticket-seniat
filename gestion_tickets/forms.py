@@ -4,11 +4,14 @@ from django.contrib.auth.forms import UserCreationForm
 from .models import Ticket, PerfilUsuario, Equipo, Area 
 
 class RegistroUsuarioForm(UserCreationForm):
-    first_name = forms.CharField(label="Nombre")
-    last_name = forms.CharField(label="Apellido")
-    email = forms.EmailField(label="Correo")
-    area = forms.ModelChoiceField(queryset=Area.objects.all(), label="Coordinación")
-    cargo = forms.ChoiceField(choices=[('Funcionario', 'Funcionario'), ('Soporte', 'Soporte'), ('Administrador', 'Administrador')], label="Cargo")
+    first_name = forms.CharField(label="Nombre", widget=forms.TextInput(attrs={'class': 'form-control'}))
+    last_name = forms.CharField(label="Apellido", widget=forms.TextInput(attrs={'class': 'form-control'}))
+    email = forms.EmailField(label="Correo", widget=forms.EmailInput(attrs={'class': 'form-control'}))
+    area = forms.ModelChoiceField(queryset=Area.objects.all(), label="Coordinación", widget=forms.Select(attrs={'class': 'form-select'}))
+    cargo = forms.ChoiceField(
+        choices=[('Funcionario', 'Funcionario'), ('Soporte', 'Soporte'), ('Administrador', 'Administrador')],
+        label="Cargo", widget=forms.Select(attrs={'class': 'form-select'})
+    )
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -24,23 +27,41 @@ class TicketFormUsuario(forms.ModelForm):
     class Meta:
         model = Ticket
         fields = ['equipo', 'descripcion_incidente']
-        widgets = {'descripcion_incidente': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'})}
+        widgets = {
+            'equipo': forms.Select(attrs={'class': 'form-select'}),
+            'descripcion_incidente': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'})
+        }
 
 class TicketFormSoporteCrear(forms.ModelForm):
     class Meta:
         model = Ticket
         fields = ['usuario', 'area', 'equipo', 'descripcion_incidente']
-        widgets = {'descripcion_incidente': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'})}
+        widgets = {
+            'usuario': forms.Select(attrs={'class': 'form-select'}),
+            'area': forms.Select(attrs={'class': 'form-select'}),
+            'equipo': forms.Select(attrs={'class': 'form-select'}),
+            'descripcion_incidente': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'})
+        }
 
 class TicketFormSoporte(forms.ModelForm):
     class Meta:
         model = Ticket
-        fields = ['prioridad', 'comentario_tecnico']
+        # Quitamos 'estado' de aquí para que no bloquee la validación
+        fields = ['comentario_tecnico'] 
         widgets = {
-            'prioridad': forms.Select(attrs={'class': 'form-select'}),
-            'comentario_tecnico': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Describa la solución aplicada...'})}
+            'comentario_tecnico': forms.Textarea(attrs={
+                'rows': 4, 
+                'class': 'form-control', 
+                'placeholder': 'Describa la solución técnica aplicada...'
+            })
+        }
 
 class EquipoForm(forms.ModelForm):
     class Meta:
         model = Equipo
         fields = '__all__'
+        widgets = {
+            'numero_bien': forms.TextInput(attrs={'class': 'form-control'}),
+            'marca': forms.TextInput(attrs={'class': 'form-control'}),
+            'tipo_equipo': forms.Select(attrs={'class': 'form-select'}),
+        }
