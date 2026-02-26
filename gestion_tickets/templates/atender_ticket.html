@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
+
 {% block content %}
 <div class="container py-2">
     <div class="row g-4">
+        
         <div class="col-md-5">
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-dark text-white fw-bold">
-                    📋 Detalles del Incidente
-                </div>
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-dark text-white fw-bold">📋 Detalles del Incidente</div>
                 <div class="card-body">
                     <p><strong>Estatus:</strong> 
                         <span class="badge {% if ticket.estado == 'Abierto' %}bg-warning text-dark{% else %}bg-success{% endif %}">
@@ -16,67 +16,136 @@
                     <p><strong>Funcionario:</strong> {{ ticket.usuario.get_full_name|default:ticket.usuario.username }}</p>
                     <p><strong>Coordinación:</strong> {{ ticket.area.nombre_area }}</p>
                     <p><strong>Equipo:</strong> {{ ticket.equipo.marca }} (BN: {{ ticket.equipo.numero_bien }})</p>
+                    
+                    <p><strong>Técnico Asignado:</strong> 
+                        {% if ticket.asignado_a %}
+                            <span class="badge bg-info text-dark"><i class="fas fa-user-cog"></i> {{ ticket.asignado_a.username }}</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Sin asignar</span>
+                        {% endif %}
+                    </p>
                     <hr>
                     <label class="fw-bold mb-2">Falla Reportada:</label>
-                    <div class="p-3 bg-light rounded border italic">
-                        "{{ ticket.descripcion_incidente }}"
-                    </div>
+                    <div class="p-3 bg-light rounded border italic">"{{ ticket.descripcion_incidente }}"</div>
                 </div>
             </div>
         </div>
 
         <div class="col-md-7">
             <div class="card shadow border-primary">
-                <div class="card-header bg-primary text-white fw-bold">
-                    🛠️ Gestión de Soporte Técnico
-                </div>
-                <div class="card-body">
-
-                    {% if messages %}
-                        {% for message in messages %}
-                            <div class="alert alert-{{ message.tags }} shadow-sm border-0 mb-3">
-                                {{ message }}
+                
+                {% if solo_lectura or ticket.estado == 'Cerrado' %}
+                    <div id="panel-lectura">
+                        <div class="card-header bg-success text-white fw-bold">✅ Informe Técnico Final</div>
+                        <div class="card-body p-4 text-center">
+                            <div class="alert alert-info py-2 mb-4">
+                                Caso resuelto el {{ ticket.fecha_actualizacion|date:"d/m/Y" }}
+                                {% if ticket.asignado_a %} por <strong>{{ ticket.asignado_a.username }}</strong> {% endif %}
                             </div>
-                        {% endfor %}
-                    {% endif %}
-
-                    <form method="post">
-                        {% csrf_token %}
-                        
-                        {% if form.errors %}
-                            <div class="alert alert-danger p-2 shadow-sm border-0 mb-3">
-                                <strong class="small">Corrija lo siguiente:</strong>
-                                <ul class="mb-0 small">
-                                    {% for field in form %}
-                                        {% for error in field.errors %}
-                                            <li>{{ error }}</li>
-                                        {% endfor %}
-                                    {% endfor %}
-                                </ul>
+                            <label class="fw-bold d-block text-start mb-2">Solución Aplicada:</label>
+                            <div class="p-4 bg-white border rounded text-start shadow-sm mb-4" style="min-height: 150px;">
+                                {{ ticket.comentario_tecnico }}
                             </div>
-                        {% endif %}
-
-                        <div class="mb-4">
-                            <label class="fw-bold text-primary mb-2">Informe de Reparación / Solución:</label>
-                            {{ form.comentario_tecnico }}
-                            <small class="text-muted d-block mt-1">Sea específico con la solución aplicada para el historial del equipo.</small>
-                        </div>
-
-                        <div class="d-flex justify-content-end gap-2">
-                            <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary">Cancelar</a>
                             
-                            <button type="submit" name="action" value="guardar" class="btn btn-info text-white">
-                                💾 Guardar Cambios
-                            </button>
-
-                            <button type="submit" name="action" value="cerrar" class="btn btn-success">
-                                ✅ Finalizar y Cerrar
-                            </button>
+                            <div class="d-flex justify-content-center gap-2">
+                                <a href="{% url 'lista_tickets' %}" class="btn btn-primary px-4 shadow-sm">Regresar</a>
+                                
+                                {% if cargo == 'Administrador' or cargo == 'Supervisor' or request.user.is_superuser %}
+                                    <button type="button" class="btn btn-warning px-4 shadow-sm fw-bold" onclick="habilitarEdicion()">
+                                        ✏️ Modificar Caso Cerrado
+                                    </button>
+                                {% endif %}
+                            </div>
                         </div>
-                    </form>
-                </div>
+                    </div>
+                {% endif %}
+
+                {% if not solo_lectura and ticket.estado != 'Cerrado' or cargo == 'Administrador' or cargo == 'Supervisor' or request.user.is_superuser %}
+                    <div id="panel-edicion" {% if ticket.estado == 'Cerrado' %}style="display: none;"{% endif %}>
+                        <div class="card-header bg-primary text-white fw-bold">🛠️ Gestión de Soporte Técnico</div>
+                        <div class="card-body p-4">
+                            {% if messages %}
+                                {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                                </div>
+                                {% endfor %}
+                            {% endif %}
+
+                            <form method="post" novalidate>
+                                {% csrf_token %}
+                                
+                                {% if form.errors %}
+                                    <div class="alert alert-danger p-2 shadow-sm border-0 mb-3">
+                                        <strong class="small">Django detectó un problema:</strong>
+                                        <ul class="mb-0 small">
+                                            {% for field in form %}
+                                                {% for error in field.errors %}
+                                                    <li>{{ field.label }}: {{ error }}</li>
+                                                {% endfor %}
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                {% endif %}
+
+                                <div class="mb-4">
+                                    <label class="fw-bold text-dark mb-1">Nivel de Prioridad Real:</label>
+                                    {{ form.prioridad }}
+                                </div>
+
+                                {% if cargo == 'Administrador' or cargo == 'Supervisor' or request.user.is_superuser %}
+                                <div class="mb-4 p-3 bg-light border rounded shadow-sm">
+                                    <label class="fw-bold text-success mb-1">👤 Asignar Orden a Técnico:</label>
+                                    {{ form.asignado_a }}
+                                    <small class="text-muted d-block mt-1">El técnico recibirá una notificación en su panel principal.</small>
+                                </div>
+                                {% else %}
+                                <div class="d-none">{{ form.asignado_a }}</div>
+                                {% endif %}
+
+                                <div class="mb-4">
+                                    <label class="fw-bold text-primary mb-2">Informe de Reparación / Solución:</label>
+                                    {{ form.comentario_tecnico }}
+                                    <small class="text-muted d-block mt-1">Sea específico con la solución aplicada para el historial del equipo.</small>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2 border-top pt-3">
+                                    {% if ticket.estado == 'Cerrado' %}
+                                        <button type="button" class="btn btn-outline-secondary" onclick="cancelarEdicion()">Cancelar</button>
+                                    {% else %}
+                                        <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary">Cancelar</a>
+                                    {% endif %}
+                                    
+                                    <button type="submit" name="action" value="clasificar" class="btn btn-info text-white shadow-sm"
+                                        {% if ticket.estado == 'Cerrado' %}onclick="return confirm('⚠️ ADVERTENCIA:\nEstás a punto de guardar cambios en un caso que ya estaba CERRADO.\n\n¿Estás totalmente seguro de aplicar esta modificación?');"{% endif %}>
+                                        💾 Guardar Cambios
+                                    </button>
+                                    
+                                    <button type="submit" name="action" value="cerrar" class="btn btn-success shadow-sm"
+                                        {% if ticket.estado == 'Cerrado' %}onclick="return confirm('⚠️ ADVERTENCIA:\nVas a reescribir el informe de cierre definitivo de este caso.\n\n¿Estás seguro de finalizarlo con esta nueva información?');"{% endif %}>
+                                        ✅ Finalizar y Cerrar
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                {% endif %}
+
             </div>
         </div>
     </div>
 </div>
+
+<script>
+    function habilitarEdicion() {
+        document.getElementById('panel-lectura').style.display = 'none';
+        document.getElementById('panel-edicion').style.display = 'block';
+    }
+    
+    function cancelarEdicion() {
+        document.getElementById('panel-edicion').style.display = 'none';
+        document.getElementById('panel-lectura').style.display = 'block';
+    }
+</script>
 {% endblock %}

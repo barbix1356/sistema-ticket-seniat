@@ -23,6 +23,16 @@ class Ticket(models.Model):
     descripcion_incidente = models.TextField()
     estado = models.CharField(max_length=20, choices=ESTADOS, default='Abierto')
     
+#  NUEVO CAMPO: ¿Quién está resolviendo esto?
+    asignado_a = models.ForeignKey(
+        User, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True, 
+        related_name='tickets_asignados',
+        verbose_name='Técnico Asignado'
+    )
+
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
     comentario_tecnico = models.TextField(blank=True, null=True)
@@ -33,6 +43,16 @@ class Ticket(models.Model):
 
 class PerfilUsuario(models.Model):
     usuario = models.OneToOneField(User, on_delete=models.CASCADE)
-    cargo = models.CharField(max_length=50, default='Funcionario')
     area = models.ForeignKey(Area, on_delete=models.SET_NULL, null=True, blank=True)
-    def __str__(self): return f"{self.usuario.username} - {self.cargo}"
+    
+    # 🌟 Añadido rol de supervisor
+    CARGOS = [
+        ('Funcionario', 'Funcionario'),
+        ('Soporte', 'Soporte Técnico'),
+        ('Supervisor', 'Supervisor de Soporte'),  # <-- ESTE ES EL NUEVO
+        ('Administrador', 'Administrador del Sistema'),
+    ]
+    cargo = models.CharField(max_length=20, choices=CARGOS, default='Funcionario')
+
+    def __str__(self):
+        return f"{self.usuario.username} - {self.cargo}"

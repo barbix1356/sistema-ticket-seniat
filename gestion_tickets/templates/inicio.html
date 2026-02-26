@@ -32,40 +32,50 @@
         </div>
         {% endif %}
 
-        <div class="row g-3 mb-4">
+      <div class="row g-3 mb-4">
+            
             <div class="col-md-4">
-                <div class="card border-0 shadow-sm text-white" style="background: linear-gradient(135deg, #0d6efd, #0a58ca);">
-                    <div class="card-body d-flex justify-content-between align-items-center p-4">
-                        <div>
-                            <h6 class="text-uppercase opacity-75 small fw-bold">Nuevos / Abiertos</h6>
-                            <h2 class="display-5 fw-bold mb-0">{{ abiertos }}</h2>
+                <a href="{% url 'lista_tickets' %}?estado=Abierto" class="text-decoration-none">
+                    <div class="card border-0 shadow-sm text-white hover-card" style="background: linear-gradient(135deg, #0d6efd, #0a58ca);">
+                        <div class="card-body d-flex justify-content-between align-items-center p-4">
+                            <div>
+                                <h6 class="text-uppercase opacity-75 small fw-bold">Nuevos / Abiertos</h6>
+                                <h2 class="display-5 fw-bold mb-0">{{ abiertos }}</h2>
+                            </div>
+                            <div class="fs-1 opacity-25">📢</div>
                         </div>
-                        <div class="fs-1 opacity-25">📢</div>
                     </div>
-                </div>
+                </a>
             </div>
+            
             <div class="col-md-4">
-                <div class="card border-0 shadow-sm text-white" style="background: linear-gradient(135deg, #f57c00, #e65100);">
-                    <div class="card-body d-flex justify-content-between align-items-center p-4">
-                        <div>
-                            <h6 class="text-uppercase opacity-75 small fw-bold">En Proceso</h6>
-                            <h2 class="display-5 fw-bold mb-0">{{ proceso }}</h2>
+                <a href="{% url 'lista_tickets' %}?estado=En Progreso" class="text-decoration-none">
+                    <div class="card border-0 shadow-sm text-white hover-card" style="background: linear-gradient(135deg, #f57c00, #e65100);">
+                        <div class="card-body d-flex justify-content-between align-items-center p-4">
+                            <div>
+                                <h6 class="text-uppercase opacity-75 small fw-bold">En Proceso</h6>
+                                <h2 class="display-5 fw-bold mb-0">{{ proceso }}</h2>
+                            </div>
+                            <div class="fs-1 opacity-25">🛠️</div>
                         </div>
-                        <div class="fs-1 opacity-25">🛠️</div>
                     </div>
-                </div>
+                </a>
             </div>
+            
             <div class="col-md-4">
-                <div class="card border-0 shadow-sm text-white" style="background: linear-gradient(135deg, #198754, #146c43);">
-                    <div class="card-body d-flex justify-content-between align-items-center p-4">
-                        <div>
-                            <h6 class="text-uppercase opacity-75 small fw-bold">Cerrados / Resueltos</h6>
-                            <h2 class="display-5 fw-bold mb-0">{{ cerrados }}</h2>
+                <a href="{% url 'lista_tickets' %}?estado=Cerrado" class="text-decoration-none">
+                    <div class="card border-0 shadow-sm text-white hover-card" style="background: linear-gradient(135deg, #198754, #146c43);">
+                        <div class="card-body d-flex justify-content-between align-items-center p-4">
+                            <div>
+                                <h6 class="text-uppercase opacity-75 small fw-bold">Cerrados / Resueltos</h6>
+                                <h2 class="display-5 fw-bold mb-0">{{ cerrados }}</h2>
+                            </div>
+                            <div class="fs-1 opacity-25">✅</div>
                         </div>
-                        <div class="fs-1 opacity-25">✅</div>
                     </div>
-                </div>
+                </a>
             </div>
+            
         </div>
 
         <div class="row mb-5">

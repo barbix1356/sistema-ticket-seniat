@@ -39,16 +39,17 @@
 
                     <div class="mb-4">
                         <label class="form-label fw-bold">Cargo / Rol</label>
-                        <select name="cargo" class="form-select">
-                            <option value="Funcionario" {% if cargo_actual == 'Funcionario' %}selected{% endif %}>Funcionario</option>
-                            <option value="Soporte" {% if cargo_actual == 'Soporte' %}selected{% endif %}>Soporte Técnico</option>
+                        <select name="cargo" class="form-select" required>
+                            <option value="Funcionario" {% if usuario.perfilusuario.cargo == 'Funcionario' %}selected{% endif %}>Funcionario</option>
+                            <option value="Soporte" {% if usuario.perfilusuario.cargo == 'Soporte' %}selected{% endif %}>Soporte Técnico</option>
                             
-                            {% if user.perfilusuario.cargo == 'Administrador' or user.is_superuser %}
-                                <option value="Administrador" {% if cargo_actual == 'Administrador' %}selected{% endif %}>Administrador</option>
+                            <option value="Supervisor" {% if usuario.perfilusuario.cargo == 'Supervisor' %}selected{% endif %}>Supervisor de Soporte</option>
+                            
+                            {% if request.user.perfilusuario.cargo == 'Administrador' or request.user.is_superuser %}
+                                <option value="Administrador" {% if usuario.perfilusuario.cargo == 'Administrador' %}selected{% endif %}>Administrador del Sistema</option>
                             {% endif %}
                         </select>
                     </div>
-
                     <div class="d-grid gap-2">
                         <button type="submit" class="btn btn-warning fw-bold">💾 Actualizar Datos</button>
                         <a href="{% url 'listar_usuarios' %}" class="btn btn-outline-secondary">Cancelar</a>

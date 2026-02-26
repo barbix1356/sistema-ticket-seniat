@@ -8,8 +8,15 @@ class RegistroUsuarioForm(UserCreationForm):
     last_name = forms.CharField(label="Apellido", widget=forms.TextInput(attrs={'class': 'form-control'}))
     email = forms.EmailField(label="Correo", widget=forms.EmailInput(attrs={'class': 'form-control'}))
     area = forms.ModelChoiceField(queryset=Area.objects.all(), label="Coordinación", widget=forms.Select(attrs={'class': 'form-select'}))
+    
+    # 1. AÑADIDO: Lista completa de roles idéntica a tu base de datos
     cargo = forms.ChoiceField(
-        choices=[('Funcionario', 'Funcionario'), ('Soporte', 'Soporte'), ('Administrador', 'Administrador')],
+        choices=[
+            ('Funcionario', 'Funcionario'), 
+            ('Soporte', 'Soporte Técnico'), 
+            ('Supervisor', 'Supervisor de Soporte'),
+            ('Administrador', 'Administrador del Sistema')
+        ],
         label="Cargo", widget=forms.Select(attrs={'class': 'form-select'})
     )
 
@@ -44,17 +51,33 @@ class TicketFormSoporteCrear(forms.ModelForm):
         }
 
 class TicketFormSoporte(forms.ModelForm):
+    prioridad = forms.ChoiceField(
+        choices=[('Baja', 'Baja'), ('Media', 'Media'), ('Alta', 'Alta')],
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+
     class Meta:
         model = Ticket
-        # Quitamos 'estado' de aquí para que no bloquee la validación
-        fields = ['comentario_tecnico'] 
+        fields = ['prioridad', 'asignado_a', 'comentario_tecnico'] 
         widgets = {
+            'asignado_a': forms.Select(attrs={'class': 'form-select'}),
             'comentario_tecnico': forms.Textarea(attrs={
                 'rows': 4, 
                 'class': 'form-control', 
                 'placeholder': 'Describa la solución técnica aplicada...'
             })
         }
+        
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['comentario_tecnico'].required = False 
+        self.fields['asignado_a'].required = False
+        
+        # 2. AÑADIDO: Filtramos la lista para ocultar a los Administradores y Superusuarios.
+        # Ahora solo aparecerán los usuarios que tengan el cargo "Soporte"
+        self.fields['asignado_a'].queryset = User.objects.filter(
+            perfilusuario__cargo='Soporte'
+        ).order_by('first_name')
 
 class EquipoForm(forms.ModelForm):
     class Meta:

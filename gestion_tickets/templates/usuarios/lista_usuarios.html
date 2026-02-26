@@ -68,8 +68,13 @@
                         <td>
                             {% if u.perfilusuario.cargo == 'Administrador' or u.is_superuser %}
                                 <span class="badge bg-danger shadow-sm">Gerente/Admin</span>
+                            
+                            {% elif u.perfilusuario.cargo == 'Supervisor' %}
+                                <span class="badge bg-success shadow-sm">Supervisor de Soporte</span>
+                                
                             {% elif u.perfilusuario.cargo == 'Soporte' %}
                                 <span class="badge bg-primary shadow-sm">Soporte Técnico</span>
+                            
                             {% else %}
                                 <span class="badge bg-white text-dark border border-secondary shadow-sm">Funcionario</span>
                             {% endif %}
@@ -82,10 +87,10 @@
                                 <a href="{% url 'editar_usuario' u.id %}" class="btn btn-sm btn-outline-warning shadow-sm" title="Editar datos">✏️</a>
                                 <a href="{% url 'cambiar_password_admin' u.id %}" class="btn btn-sm btn-outline-warning shadow-sm" title="Cambiar Contraseña">🔑</a>
                                 
-                                {% if user != u %} {% if u.perfilusuario.cargo != 'Administrador' or user.is_superuser %}
+                                {% if user != u %} 
+                                    {% if u.perfilusuario.cargo != 'Administrador' or user.is_superuser %}
                                         <a href="{% url 'eliminar_usuario' u.id %}" class="btn btn-sm btn-outline-danger shadow-sm" onclick="return confirm('¿Seguro que deseas eliminar al usuario {{ u.username }}?');" title="Eliminar usuario">🗑️</a>
                                     {% endif %}
-                                    
                                 {% endif %}
                             </div>
                         </td>

@@ -21,9 +21,8 @@ from django.db.models import Q
 from .models import Ticket, Equipo, Area, PerfilUsuario
 from .forms import (
     RegistroUsuarioForm, TicketFormUsuario, TicketFormSoporte, 
-    EquipoForm, TicketFormSoporteCrear
+    EquipoForm, TicketFormSoporteCrear,
 )
-
 def obtener_cargo_seguro(user):
     if hasattr(user, 'perfilusuario'): return user.perfilusuario.cargo
     return 'Administrador' if user.is_superuser else 'Funcionario'
@@ -39,13 +38,13 @@ def obtener_area_usuario(request):
 # --- GESTIÓN DE USUARIOS ---
 @login_required
 def listar_usuarios(request):
-    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Soporte']: 
+    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor', 'Soporte']: 
         return redirect('lista_tickets')
     
     # 1. Consulta base
     usuarios = User.objects.select_related('perfilusuario').all().order_by('username')
     
-    # 🔒 REGLA DE SEGURIDAD: Ocultar superusuarios a los que no son superusuarios
+    #  REGLA DE SEGURIDAD: Ocultar superusuarios a los que no son superusuarios
     if not request.user.is_superuser:
         usuarios = usuarios.filter(is_superuser=False)
     
@@ -60,8 +59,9 @@ def listar_usuarios(request):
         usuarios = usuarios.filter(perfilusuario__area_id=area_sel)
 
     # 4. Opciones para los menús desplegables
+
     areas = Area.objects.all()
-    cargos = ['Administrador', 'Soporte', 'Funcionario']
+    cargos = ['Administrador', 'Supervisor', 'Soporte', 'Funcionario']
 
     return render(request, 'usuarios/lista_usuarios.html', {
         'usuarios': usuarios,
@@ -123,32 +123,57 @@ def cambiar_password_administrador(request, user_id):
 @login_required
 def lista_tickets(request):
     cargo = obtener_cargo_seguro(request.user)
-    tickets = Ticket.objects.all() if cargo in ['Soporte', 'Administrador'] else Ticket.objects.filter(usuario=request.user)
     
+    # --- 1. VISTA PARA PERSONAL TÉCNICO Y SUPERVISORES ---
+    if cargo in ['Soporte', 'Administrador', 'Supervisor'] or request.user.is_superuser:
+        tickets = Ticket.objects.all()
+        
+        # 🔔 Notificación exclusiva para el rol Soporte
+        if cargo == 'Soporte':
+            # CORRECCIÓN: Se usa estado='Abierto' directamente
+            tickets_pendientes = Ticket.objects.filter(asignado_a=request.user, estado='Abierto').count()
+            if tickets_pendientes > 0 and 'notificado_soporte' not in request.session:
+                messages.warning(request, f"🔔 ¡Hola {request.user.first_name}! Tienes {tickets_pendientes} ticket(s) asignado(s) pendiente(s).")
+                request.session['notificado_soporte'] = True
+
+    # --- 2. VISTA PARA FUNCIONARIOS NORMALES ---
+    else:
+        tickets = Ticket.objects.filter(usuario=request.user)
+        # CORRECCIÓN: Se usa estado='Cerrado' directamente
+        resueltos = tickets.filter(estado='Cerrado').count()
+        if resueltos > 0 and 'notificado' not in request.session:
+            messages.info(request, f"👋 Hola {request.user.first_name}, tienes {resueltos} reportes resueltos.")
+            request.session['notificado'] = True
+
+    # --- 3. OBTENER VALORES DE LOS FILTROS ---
     area_id = request.GET.get('area')
+    prio_id = request.GET.get('prioridad')
     est_id = request.GET.get('estado')
     fecha_desde = request.GET.get('desde')
     fecha_hasta = request.GET.get('hasta')
 
-    # Filtrados básicos
+    # --- 4. APLICAR FILTROS BÁSICOS ---
     if area_id: tickets = tickets.filter(area_id=area_id)
-    if est_id: tickets = tickets.filter(estado=est_id)
+    if prio_id: tickets = tickets.filter(prioridad=prio_id) # O prioridad_id=prio_id dependiendo de tu modelo
+    if est_id: tickets = tickets.filter(estado=est_id) # CORRECCIÓN: Filtrar por estado directo
     
-    # 🗓️ Filtrado por fechas
+    # --- 5. 🗓️ FILTRADO POR FECHAS ---
     if fecha_desde and fecha_hasta:
         try:
             inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
             fin = timezone.make_aware(datetime.strptime(fecha_hasta, '%Y-%m-%d')).replace(hour=23, minute=59, second=59)
             tickets = tickets.filter(fecha_creacion__range=(inicio, fin))
         except ValueError:
-            pass # Si meten una fecha inválida, simplemente ignoramos el filtro
+            pass 
 
+    # Retornamos a la plantilla con todo configurado
     return render(request, 'lista_tickets.html', {
         'tickets': tickets.order_by('-fecha_creacion'), 
+        'areas': Area.objects.all(), 
         'cargo_usuario': cargo,
-        'areas': Area.objects.all(),
-        'estados': [{'id': e[0], 'nombre_estado': e[1]} for e in Ticket.ESTADOS],
-        'area_sel': area_id,
+        'estados': [{'id': e[0], 'nombre_estado': e[1]} for e in Ticket.ESTADOS], # RESTAURADO TU CÓDIGO ORIGINAL
+        'area_sel': area_id, 
+        'prio_sel': prio_id, 
         'est_sel': est_id,
         'fecha_desde_val': fecha_desde,
         'fecha_hasta_val': fecha_hasta,
@@ -174,39 +199,46 @@ def crear_ticket(request):
 @login_required
 def atender_ticket(request, ticket_id):
     ticket = get_object_or_404(Ticket, pk=ticket_id)
+    cargo = obtener_cargo_seguro(request.user)
+    es_tecnico = (cargo in ['Soporte', 'Administrador', 'Supervisor'] or request.user.is_superuser)
     
-    if request.method == 'POST':
-        accion = request.POST.get('action') 
+    if not (ticket.usuario == request.user or es_tecnico): raise PermissionDenied
+    solo_lectura = not es_tecnico
+
+    if request.method == 'POST' and es_tecnico:
+        accion = request.POST.get('action')
         form = TicketFormSoporte(request.POST, instance=ticket)
-        
-        if form.is_valid():
-            tk = form.save(commit=False)
-            
-            if accion == 'cerrar':
-                # Validación: No dejar cerrar si el informe es muy corto
-                if not tk.comentario_tecnico or len(tk.comentario_tecnico.strip()) < 5:
-                    messages.error(request, "⚠️ El informe técnico es obligatorio para poder cerrar el ticket.")
-                    return render(request, 'atender_ticket.html', {'ticket': ticket, 'form': form})
-                
-                tk.estado = 'Cerrado'
-                tk.fecha_cierre = timezone.now()
-                messages.success(request, "✅ Reporte finalizado y cerrado exitosamente.")
+
+        if accion == 'clasificar':
+            if form.is_valid():
+                form.save()
+                messages.success(request, "💾 Prioridad y asignación actualizadas.")
+                return redirect('atender_ticket', ticket_id=ticket.id)
             else:
-                messages.info(request, "💾 Cambios guardados correctamente.")
-            
-            tk.save()
-            return redirect('lista_tickets')
-        else:
-            # Si el formulario falla por algo, mostramos el error
-            messages.error(request, "⚠️ Error al procesar el formulario. Verifique los datos.")
+                messages.error(request, "❌ Error: Revisa los campos ingresados.")
+                # Aquí QUITÉ el redirect para que la página te muestre cuál es el error
+
+        elif accion == 'cerrar':
+            if form.is_valid():
+                if not form.cleaned_data.get('comentario_tecnico'):
+                    messages.warning(request, "⚠️ Para cerrar, el informe es obligatorio.")
+                else:
+                    t = form.save(commit=False)
+                    t.estado = 'Cerrado' 
+                    t.save()
+                    messages.success(request, "✅ Ticket cerrado exitosamente.")
+                    return redirect('lista_tickets')
+            else:
+                messages.error(request, "❌ No se pudo guardar. Revisa que no falten campos.")
     else:
         form = TicketFormSoporte(instance=ticket)
-    
+        
     return render(request, 'atender_ticket.html', {
         'ticket': ticket, 
-        'form': form # Usamos 'form' a secas para que coincida con tu HTML
+        'form': form, 
+        'solo_lectura': solo_lectura, 
+        'cargo': cargo
     })
-
 @login_required
 def eliminar_ticket(request, ticket_id):
     t = get_object_or_404(Ticket, pk=ticket_id)
@@ -339,9 +371,9 @@ def equipos_con_falla(request):
 
 @login_required
 def dashboard_reportes(request):
-    if obtener_cargo_seguro(request.user) not in ['Soporte', 'Administrador']: 
+    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor', 'Soporte']: 
         raise PermissionDenied
-    
+
     # 1. Capturamos los parámetros de búsqueda
     fecha_desde = request.GET.get('desde')
     fecha_hasta = request.GET.get('hasta')
