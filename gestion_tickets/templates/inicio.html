@@ -11,7 +11,7 @@
 
     {% if user.perfilusuario.cargo != 'Funcionario' or user.is_superuser %}
         
-        {% if tickets_nuevos_count > 0 %}
+       {% if tickets_nuevos_count > 0 and user.perfilusuario.cargo != 'Soporte' %}
         <div class="row mb-4">
             <div class="col-12">
                 <div class="card bg-danger text-white border-0 shadow-sm animate-pulse-red" style="border-radius: 12px;">

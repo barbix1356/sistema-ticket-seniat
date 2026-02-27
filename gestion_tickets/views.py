@@ -17,6 +17,8 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.units import inch
 from datetime import datetime, timedelta
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth import update_session_auth_hash
 from django.db.models import Q
 from .models import Ticket, Equipo, Area, PerfilUsuario
 from .forms import (
@@ -118,7 +120,36 @@ def cambiar_password_administrador(request, user_id):
         if form.is_valid(): form.save(); messages.success(request, "🔑 Clave actualizada."); return redirect('listar_usuarios')
     else: form = SetPasswordForm(u)
     return render(request, 'usuarios/cambiar_password_admin.html', {'form': form, 'usuario_objetivo': u})
-
+@login_required
+def cambiar_mi_password(request):
+    if request.method == 'POST':
+        form = PasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            user = form.save()
+            # Esto es mágico: evita que Django le cierre la sesión al usuario después de cambiar la clave
+            update_session_auth_hash(request, user) 
+            messages.success(request, '✅ ¡Tu contraseña ha sido actualizada con éxito!')
+            return redirect('mi_perfil')
+        else:
+            messages.error(request, '❌ Por favor corrige los errores indicados en el formulario.')
+    else:
+        form = PasswordChangeForm(request.user)
+    
+    return render(request, 'usuarios/cambiar_mi_password.html', {'form': form})
+@login_required
+def mi_perfil(request):
+    u = request.user
+    if request.method == 'POST':
+        # Guardamos los nuevos datos que escriba el usuario
+        u.first_name = request.POST.get('first_name', u.first_name)
+        u.last_name = request.POST.get('last_name', u.last_name)
+        u.email = request.POST.get('email', u.email)
+        u.save()
+        
+        messages.success(request, "✅ ¡Tus datos personales han sido actualizados!")
+        return redirect('mi_perfil')
+        
+    return render(request, 'usuarios/mi_perfil.html')
 # --- GESTIÓN DE TICKETS ---
 @login_required
 def lista_tickets(request):
@@ -128,22 +159,22 @@ def lista_tickets(request):
     if cargo in ['Soporte', 'Administrador', 'Supervisor'] or request.user.is_superuser:
         tickets = Ticket.objects.all()
         
-        # 🔔 Notificación exclusiva para el rol Soporte
+        # 🔔 Notificación Soporte
         if cargo == 'Soporte':
-            # CORRECCIÓN: Se usa estado='Abierto' directamente
-            tickets_pendientes = Ticket.objects.filter(asignado_a=request.user, estado='Abierto').count()
-            if tickets_pendientes > 0 and 'notificado_soporte' not in request.session:
-                messages.warning(request, f"🔔 ¡Hola {request.user.first_name}! Tienes {tickets_pendientes} ticket(s) asignado(s) pendiente(s).")
-                request.session['notificado_soporte'] = True
+            tickets_pendientes = Ticket.objects.filter(asignado_a=request.user).exclude(estado='Cerrado').count()
+            if tickets_pendientes > 0 and request.session.get('notificado_soporte') != tickets_pendientes:
+                messages.warning(request, f"🔔 ¡Hola {request.user.first_name}! Tienes {tickets_pendientes} ticket(s) asignado(s) por resolver.")
+                request.session['notificado_soporte'] = tickets_pendientes
 
     # --- 2. VISTA PARA FUNCIONARIOS NORMALES ---
     else:
         tickets = Ticket.objects.filter(usuario=request.user)
-        # CORRECCIÓN: Se usa estado='Cerrado' directamente
+        
+        # 🔔 Notificación Funcionario
         resueltos = tickets.filter(estado='Cerrado').count()
-        if resueltos > 0 and 'notificado' not in request.session:
-            messages.info(request, f"👋 Hola {request.user.first_name}, tienes {resueltos} reportes resueltos.")
-            request.session['notificado'] = True
+        if resueltos > 0 and request.session.get('notificado_funcionario') != resueltos:
+            messages.success(request, f"✅ ¡Aviso para {request.user.first_name}! Tienes {resueltos} reporte(s) que ya fueron solucionados y cerrados.")
+            request.session['notificado_funcionario'] = resueltos
 
     # --- 3. OBTENER VALORES DE LOS FILTROS ---
     area_id = request.GET.get('area')
@@ -151,12 +182,19 @@ def lista_tickets(request):
     est_id = request.GET.get('estado')
     fecha_desde = request.GET.get('desde')
     fecha_hasta = request.GET.get('hasta')
+    mis_tickets = request.GET.get('mis_tickets') 
 
     # --- 4. APLICAR FILTROS BÁSICOS ---
     if area_id: tickets = tickets.filter(area_id=area_id)
-    if prio_id: tickets = tickets.filter(prioridad=prio_id) # O prioridad_id=prio_id dependiendo de tu modelo
-    if est_id: tickets = tickets.filter(estado=est_id) # CORRECCIÓN: Filtrar por estado directo
+    if prio_id: tickets = tickets.filter(prioridad=prio_id) 
+    if est_id: tickets = tickets.filter(estado=est_id) 
     
+    # <--- BLOQUE NUEVO PARA FILTRAR TUS TICKETS --->
+    if mis_tickets == '1':
+        if cargo in ['Soporte', 'Administrador', 'Supervisor']:
+            # Si eres técnico, muestra solo los que te asignaron
+            tickets = tickets.filter(asignado_a=request.user)
+
     # --- 5. 🗓️ FILTRADO POR FECHAS ---
     if fecha_desde and fecha_hasta:
         try:
@@ -171,14 +209,13 @@ def lista_tickets(request):
         'tickets': tickets.order_by('-fecha_creacion'), 
         'areas': Area.objects.all(), 
         'cargo_usuario': cargo,
-        'estados': [{'id': e[0], 'nombre_estado': e[1]} for e in Ticket.ESTADOS], # RESTAURADO TU CÓDIGO ORIGINAL
+        'estados': [{'id': e[0], 'nombre_estado': e[1]} for e in Ticket.ESTADOS],
         'area_sel': area_id, 
         'prio_sel': prio_id, 
         'est_sel': est_id,
         'fecha_desde_val': fecha_desde,
         'fecha_hasta_val': fecha_hasta,
     })
-
 @login_required
 def crear_ticket(request):
     cargo = obtener_cargo_seguro(request.user)
@@ -247,26 +284,33 @@ def eliminar_ticket(request, ticket_id):
 
 @login_required
 def inicio(request):
-    # 1. ABIERTOS (NUEVOS): Estado Abierto Y (comentario es Nulo O está vacío)
-    abiertos_count = Ticket.objects.filter(
-        estado='Abierto'
-    ).filter(Q(comentario_tecnico__isnull=True) | Q(comentario_tecnico='')).count()
+    cargo = obtener_cargo_seguro(request.user)
+    
+    # --- 🔔 SISTEMA DE NOTIFICACIONES PARA EL INICIO ---
+    if cargo == 'Soporte':
+        pendientes = Ticket.objects.filter(asignado_a=request.user).exclude(estado='Cerrado').count()
+        if pendientes > 0 and request.session.get('notificado_soporte') != pendientes:
+            messages.warning(request, f"🔔 ¡Hola {request.user.first_name}! Tienes {pendientes} ticket(s) asignado(s) por resolver.")
+            request.session['notificado_soporte'] = pendientes
 
-    # 2. EN PROCESO: Estado Abierto Y (comentario NO es Nulo Y NO está vacío)
-    en_proceso_count = Ticket.objects.filter(
-        estado='Abierto'
-    ).exclude(Q(comentario_tecnico__isnull=True) | Q(comentario_tecnico='')).count()
+    elif cargo == 'Funcionario':
+        resueltos = Ticket.objects.filter(usuario=request.user, estado='Cerrado').count()
+        if resueltos > 0 and request.session.get('notificado_funcionario') != resueltos:
+            messages.success(request, f"✅ ¡Notificación! Tienes {resueltos} reporte(s) solucionado(s) y cerrado(s).")
+            request.session['notificado_funcionario'] = resueltos
 
-    # 3. CERRADOS: Solo filtramos por el estado
+    # Contadores para las tarjetas
+    abiertos_count = Ticket.objects.filter(estado='Abierto').filter(Q(comentario_tecnico__isnull=True) | Q(comentario_tecnico='')).count()
+    en_proceso_count = Ticket.objects.filter(estado='Abierto').exclude(Q(comentario_tecnico__isnull=True) | Q(comentario_tecnico='')).count()
     cerrados_count = Ticket.objects.filter(estado='Cerrado').count()
     
-    # Esta variable la usaremos para el aviso del menú
     return render(request, 'inicio.html', {
         'tickets_nuevos_count': abiertos_count,
         'abiertos': abiertos_count,
         'proceso': en_proceso_count,
         'cerrados': cerrados_count,
     })
+
 # --- GESTIÓN DE EQUIPOS  ---
 @login_required
 def listar_equipos(request):

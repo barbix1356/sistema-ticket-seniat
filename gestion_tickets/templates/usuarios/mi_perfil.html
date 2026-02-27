@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="container py-3">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            
+            <div class="d-flex align-items-center mb-4">
+                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center shadow" style="width: 70px; height: 70px; font-size: 2rem;">
+                    <b>{{ user.username|make_list|first|upper }}</b>
+                </div>
+                <div class="ms-3">
+                    <h3 class="fw-bold mb-0" style="color: var(--azul-seniat);">Mi Perfil</h3>
+                    <p class="text-muted mb-0">Gestiona tu información personal</p>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-3" style="border-top: 5px solid var(--azul-seniat) !important;">
+                <div class="card-body p-4 p-md-5">
+                    
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <h6 class="text-uppercase text-muted fw-bold small mb-3 border-bottom pb-2">Información del Sistema</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Usuario Login</label>
+                                <input type="text" class="form-control bg-light text-muted" value="{{ user.username }}" disabled>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Rol Asignado</label>
+                                <input type="text" class="form-control bg-light text-muted" value="{{ user.perfilusuario.cargo }}" disabled>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Coordinación</label>
+                                <input type="text" class="form-control bg-light text-muted" value="{{ user.perfilusuario.area.nombre_area|default:'N/A' }}" disabled>
+                            </div>
+                        </div>
+
+                        <h6 class="text-uppercase text-muted fw-bold small mb-3 border-bottom pb-2">Datos Personales</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Nombres</label>
+                                <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}" placeholder="Ej: Carlos" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Apellidos</label>
+                                <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}" placeholder="Ej: Pérez" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-bold">Correo Institucional (SENIAT)</label>
+                                <input type="email" name="email" class="form-control" value="{{ user.email }}" placeholder="usuario@seniat.gob.ve" required>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a href="{% url 'inicio' %}" class="btn btn-outline-secondary">Cancelar</a>
+                            
+                            <div>
+                                <a href="{% url 'cambiar_mi_password' %}" class="btn btn-warning fw-bold shadow-sm me-2">🔑 Cambiar Contraseña</a>
+                                <button type="submit" class="btn btn-success px-4 fw-bold shadow-sm">💾 Guardar Cambios</button>
+                            </div>
+                        </div>
+                        
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

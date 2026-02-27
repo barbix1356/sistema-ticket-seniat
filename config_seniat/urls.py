@@ -20,9 +20,11 @@ urlpatterns = [
     path('usuarios/nuevo/', views.crear_usuario, name='crear_usuario'),
     path('usuarios/editar/<int:user_id>/', views.editar_usuario, name='editar_usuario'),
     path('usuarios/eliminar/<int:user_id>/', views.eliminar_usuario, name='eliminar_usuario'),
-    # CORREGIDO: El nombre debe ser cambiar_password_administrador
     path('usuarios/cambiar-clave/<int:user_id>/', views.cambiar_password_administrador, name='cambiar_password_admin'),
-    
+path('mi-perfil/', views.mi_perfil, name='mi_perfil'),  
+path('mi-perfil/password/', views.cambiar_mi_password, name='cambiar_mi_password'),
+
+   
     # ---  EQUIPOS ---
     path('equipos/', views.listar_equipos, name='listar_equipos'),
     path('equipos/nuevo/', views.crear_equipo, name='crear_equipo'),
