@@ -1,14 +1,57 @@
-Para encender el servidor del sistema SENIAT en Maturín y continuar con la configuración, sigue estos pasos en el orden exacto:
+===================================================================
+GUÍA DE DESPLIEGUE EN PRODUCCIÓN (WINDOWS + APACHE + WAITRESS)
+SISTEMA DE GESTIÓN DE TICKETS - SENIAT
+===================================================================
 
-Abrir la Terminal: Presiona la tecla Windows, escribe CMD y presiona Enter.
+Esta guía detalla los pasos para poner el sistema en producción utilizando Apache como Proxy Inverso y Waitress como servidor de aplicaciones Python.
 
-Entrar a la carpeta del proyecto: Copia y pega el siguiente comando para ubicarte en el directorio correcto:
-cd C:\Users\Barbie\Desktop\proyecto_seniat.
+--- PASO 1: PREPARACIÓN DEL ENTORNO PYTHON ---
+1. Clonar o copiar la carpeta del proyecto en el servidor (Ej: C:\proyecto_seniat).
+2. Abrir la consola de comandos (CMD) en esa ruta.
+3. Crear y activar el entorno virtual:
+   > python -m venv venv
+   > venv\Scripts\activate
+4. Instalar las dependencias del sistema:
+   > pip install -r requirements.txt
+5. Generar la base de datos y recopilar archivos estáticos (CSS, JS, Imágenes):
+   > python manage.py migrate
+   > python manage.py collectstatic
 
-Activar el entorno virtual: Ejecuta este comando para cargar las librerías necesarias:
-venv\Scripts\activate.
+--- PASO 2: ENCENDER EL SERVIDOR DE APLICACIONES (WAITRESS) ---
+Waitress es el encargado de procesar la lógica de Django (La "cocina").
+En la misma consola, con el entorno virtual activado, ejecutar:
+   > waitress-serve --port=8000 config_seniat.wsgi:application
 
-Iniciar el servidor con Waitress: Copia y pega el comando de ejecución asegurándote de no incluir ningún símbolo extra al inicio:
-waitress-serve --listen=0.0.0.0:8000 config_seniat.wsgi:application
+* NOTA: Esta ventana de consola debe permanecer ABIERTA (puede estar minimizada) o configurarse como un servicio de Windows para que corra en segundo plano.
 
-Una vez que la terminal muestre el mensaje Serving on http://0.0.0.0:8000, el sistema estará activo. Podrás ingresar desde tu navegador en la dirección http://localhost:8000.
+--- PASO 3: CONFIGURACIÓN DE APACHE (PROXY INVERSO) ---
+Apache se encargará de recibir las peticiones por el puerto 80 y entregar los archivos estáticos rápidamente.
+1. Instalar Apache (Recomendado vía XAMPP o Apache Lounge).
+2. Abrir el archivo de configuración de Apache: [Ruta_Apache]\conf\httpd.conf
+3. Buscar y quitar el símbolo numeral (#) a las siguientes líneas para activar los módulos proxy:
+   LoadModule proxy_module modules/mod_proxy.so
+   LoadModule proxy_http_module modules/mod_proxy_http.so
+
+4. Ir al final del archivo httpd.conf y pegar el siguiente bloque (IMPORTANTE: Cambiar "C:/ruta/al/proyecto" por la ruta real donde guardaste el sistema):
+
+# --- CONFIGURACION SISTEMA DE TICKETS SENIAT ---
+<VirtualHost *:80>
+    ServerName localhost
+
+    # 1. Apache entrega los archivos estáticos directamente
+    Alias /static/ "C:/ruta/al/proyecto/proyecto_seniat/staticfiles/"
+    <Directory "C:/ruta/al/proyecto/proyecto_seniat/staticfiles">
+        Require all granted
+    </Directory>
+
+    # 2. Apache envía el resto del tráfico a Waitress
+    ProxyPreserveHost On
+    ProxyPass /static/ !
+    ProxyPass / http://127.0.0.1:8000/
+    ProxyPassReverse / http://127.0.0.1:8000/
+</VirtualHost>
+
+--- PASO 4: REINICIAR Y PROBAR ---
+1. Guardar el archivo httpd.conf.
+2. Reiniciar el servicio de Apache desde el panel de control.
+3. Ingresar en el navegador a: http://localhost (o la IP del servidor).
