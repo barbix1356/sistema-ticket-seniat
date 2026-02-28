@@ -9,7 +9,7 @@ class RegistroUsuarioForm(UserCreationForm):
     email = forms.EmailField(label="Correo", widget=forms.EmailInput(attrs={'class': 'form-control'}))
     area = forms.ModelChoiceField(queryset=Area.objects.all(), label="Coordinación", widget=forms.Select(attrs={'class': 'form-select'}))
     
-    # 1. AÑADIDO: Lista completa de roles idéntica a tu base de datos
+  
     cargo = forms.ChoiceField(
         choices=[
             ('Funcionario', 'Funcionario'), 
@@ -73,8 +73,7 @@ class TicketFormSoporte(forms.ModelForm):
         self.fields['comentario_tecnico'].required = False 
         self.fields['asignado_a'].required = False
         
-        # 2. AÑADIDO: Filtramos la lista para ocultar a los Administradores y Superusuarios.
-        # Ahora solo aparecerán los usuarios que tengan el cargo "Soporte"
+       
         self.fields['asignado_a'].queryset = User.objects.filter(
             perfilusuario__cargo='Soporte'
         ).order_by('first_name')

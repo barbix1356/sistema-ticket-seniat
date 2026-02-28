@@ -23,5 +23,5 @@ class EquipoAdmin(admin.ModelAdmin):
     list_filter = ('tipo_equipo', 'marca')
     search_fields = ('numero_bien', 'marca', 'modelo')
 
-# Solo registramos el Área, porque las demás tablas ya no son necesarias
+
 admin.site.register(Area)

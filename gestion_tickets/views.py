@@ -54,13 +54,13 @@ def listar_usuarios(request):
     rol_sel = request.GET.get('rol', '')
     area_sel = request.GET.get('area', '')
 
-    # 3. Aplicar los filtros de búsqueda
+    # 3. Filtros de búsqueda
     if rol_sel:
         usuarios = usuarios.filter(perfilusuario__cargo=rol_sel)
     if area_sel:
         usuarios = usuarios.filter(perfilusuario__area_id=area_sel)
 
-    # 4. Opciones para los menús desplegables
+    # 4. Opciones de los menús desplegables
 
     areas = Area.objects.all()
     cargos = ['Administrador', 'Supervisor', 'Soporte', 'Funcionario']
@@ -120,6 +120,7 @@ def cambiar_password_administrador(request, user_id):
         if form.is_valid(): form.save(); messages.success(request, "🔑 Clave actualizada."); return redirect('listar_usuarios')
     else: form = SetPasswordForm(u)
     return render(request, 'usuarios/cambiar_password_admin.html', {'form': form, 'usuario_objetivo': u})
+
 @login_required
 def cambiar_mi_password(request):
     if request.method == 'POST':
@@ -150,6 +151,7 @@ def mi_perfil(request):
         return redirect('mi_perfil')
         
     return render(request, 'usuarios/mi_perfil.html')
+
 # --- GESTIÓN DE TICKETS ---
 @login_required
 def lista_tickets(request):
@@ -188,8 +190,7 @@ def lista_tickets(request):
     if area_id: tickets = tickets.filter(area_id=area_id)
     if prio_id: tickets = tickets.filter(prioridad=prio_id) 
     if est_id: tickets = tickets.filter(estado=est_id) 
-    
-    # <--- BLOQUE NUEVO PARA FILTRAR TUS TICKETS --->
+ 
     if mis_tickets == '1':
         if cargo in ['Soporte', 'Administrador', 'Supervisor']:
             # Si eres técnico, muestra solo los que te asignaron
@@ -204,7 +205,6 @@ def lista_tickets(request):
         except ValueError:
             pass 
 
-    # Retornamos a la plantilla con todo configurado
     return render(request, 'lista_tickets.html', {
         'tickets': tickets.order_by('-fecha_creacion'), 
         'areas': Area.objects.all(), 
@@ -216,6 +216,7 @@ def lista_tickets(request):
         'fecha_desde_val': fecha_desde,
         'fecha_hasta_val': fecha_hasta,
     })
+
 @login_required
 def crear_ticket(request):
     cargo = obtener_cargo_seguro(request.user)
@@ -253,7 +254,7 @@ def atender_ticket(request, ticket_id):
                 return redirect('atender_ticket', ticket_id=ticket.id)
             else:
                 messages.error(request, "❌ Error: Revisa los campos ingresados.")
-                # Aquí QUITÉ el redirect para que la página te muestre cuál es el error
+                
 
         elif accion == 'cerrar':
             if form.is_valid():
@@ -276,6 +277,7 @@ def atender_ticket(request, ticket_id):
         'solo_lectura': solo_lectura, 
         'cargo': cargo
     })
+
 @login_required
 def eliminar_ticket(request, ticket_id):
     t = get_object_or_404(Ticket, pk=ticket_id)
@@ -286,7 +288,7 @@ def eliminar_ticket(request, ticket_id):
 def inicio(request):
     cargo = obtener_cargo_seguro(request.user)
     
-    # --- 🔔 SISTEMA DE NOTIFICACIONES PARA EL INICIO ---
+    # ---  NOTIFICACIONES ---
     if cargo == 'Soporte':
         pendientes = Ticket.objects.filter(asignado_a=request.user).exclude(estado='Cerrado').count()
         if pendientes > 0 and request.session.get('notificado_soporte') != pendientes:
@@ -324,11 +326,11 @@ def listar_equipos(request):
     if q:
         equipos = equipos.filter(Q(numero_bien__icontains=q) | Q(marca__icontains=q))
         
-    # Filtrar por Tipo de Equipo (AQUÍ ESTÁ LA CORRECCIÓN)
+    # Filtrar por Tipo de Equipo 
     if tipo_sel:
         equipos = equipos.filter(tipo_equipo=tipo_sel)
 
-    # Obtener los tipos únicos registrados en la BD para el <select> (AQUÍ TAMBIÉN)
+    # Obtener los tipos únicos registrados en la BD para el <select> 
     tipos_disponibles = Equipo.objects.values_list('tipo_equipo', flat=True).distinct().exclude(tipo_equipo__isnull=True).exclude(tipo_equipo__exact='')
 
     return render(request, 'equipos/lista_equipos.html', {
@@ -383,7 +385,7 @@ def equipos_con_falla(request):
         fin = timezone.make_aware(datetime.strptime(fecha_hasta, '%Y-%m-%d'))
         periodo_nombre = f"Periodo Personalizado"
     else:
-        # Si el usuario usó los botones rápidos (o es la primera carga)
+        # Si el usuario usó los botones rápidos 
         fin = hoy
         if rango == 'semana':
             inicio = hoy - timedelta(days=7)
@@ -512,7 +514,7 @@ def exportar_excel_fallas(request):
     rango = request.GET.get('rango', 'mes')
     hoy = timezone.now()
 
-    # 1. LÓGICA DE CALENDARIO (Exactamente igual al Dashboard)
+    # 1.Filtro por CALENDARIO 
     if fecha_desde and fecha_hasta:
         try:
             inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
@@ -567,7 +569,7 @@ def exportar_pdf_fallas(request):
     rango = request.GET.get('rango', 'mes')
     hoy = timezone.now()
 
-    # 1. LÓGICA DE CALENDARIO (Sincronizada)
+    # 1. LÓGICA DE CALENDARIO 
     if fecha_desde and fecha_hasta:
         try:
             inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))

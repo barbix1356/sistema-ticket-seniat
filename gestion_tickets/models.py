@@ -23,7 +23,7 @@ class Ticket(models.Model):
     descripcion_incidente = models.TextField()
     estado = models.CharField(max_length=20, choices=ESTADOS, default='Abierto')
     
-#  NUEVO CAMPO: ¿Quién está resolviendo esto?
+
     asignado_a = models.ForeignKey(
         User, 
         on_delete=models.SET_NULL, 
@@ -45,7 +45,7 @@ class PerfilUsuario(models.Model):
     usuario = models.OneToOneField(User, on_delete=models.CASCADE)
     area = models.ForeignKey(Area, on_delete=models.SET_NULL, null=True, blank=True)
     
-    # 🌟 Añadido rol de supervisor
+   
     CARGOS = [
         ('Funcionario', 'Funcionario'),
         ('Soporte', 'Soporte Técnico'),
