@@ -10,7 +10,6 @@ from django.contrib.auth.forms import SetPasswordForm
 from django.core.exceptions import PermissionDenied
 import io, json, os
 import locale
-# Herramientas para reportes
 from openpyxl import Workbook
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import letter
@@ -25,6 +24,7 @@ from .forms import (
     RegistroUsuarioForm, TicketFormUsuario, TicketFormSoporte, 
     EquipoForm, TicketFormSoporteCrear,
 )
+
 def obtener_cargo_seguro(user):
     if hasattr(user, 'perfilusuario'): return user.perfilusuario.cargo
     return 'Administrador' if user.is_superuser else 'Funcionario'
@@ -43,24 +43,18 @@ def listar_usuarios(request):
     if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor', 'Soporte']: 
         return redirect('lista_tickets')
     
-    # 1. Consulta base
     usuarios = User.objects.select_related('perfilusuario').all().order_by('username')
     
-    #  REGLA DE SEGURIDAD: Ocultar superusuarios a los que no son superusuarios
     if not request.user.is_superuser:
         usuarios = usuarios.filter(is_superuser=False)
     
-    # 2. Capturar parámetros del filtro
     rol_sel = request.GET.get('rol', '')
     area_sel = request.GET.get('area', '')
 
-    # 3. Filtros de búsqueda
     if rol_sel:
         usuarios = usuarios.filter(perfilusuario__cargo=rol_sel)
     if area_sel:
         usuarios = usuarios.filter(perfilusuario__area_id=area_sel)
-
-    # 4. Opciones de los menús desplegables
 
     areas = Area.objects.all()
     cargos = ['Administrador', 'Supervisor', 'Soporte', 'Funcionario']
@@ -97,7 +91,6 @@ def editar_usuario(request, user_id):
 def eliminar_usuario(request, user_id):
     u = get_object_or_404(User, pk=user_id)
     
-
     if request.user == u: 
         return redirect('listar_usuarios')  
   
@@ -127,7 +120,6 @@ def cambiar_mi_password(request):
         form = PasswordChangeForm(request.user, request.POST)
         if form.is_valid():
             user = form.save()
-            # Esto es mágico: evita que Django le cierre la sesión al usuario después de cambiar la clave
             update_session_auth_hash(request, user) 
             messages.success(request, '✅ ¡Tu contraseña ha sido actualizada con éxito!')
             return redirect('mi_perfil')
@@ -137,19 +129,17 @@ def cambiar_mi_password(request):
         form = PasswordChangeForm(request.user)
     
     return render(request, 'usuarios/cambiar_mi_password.html', {'form': form})
+
 @login_required
 def mi_perfil(request):
     u = request.user
     if request.method == 'POST':
-        # Guardamos los nuevos datos que escriba el usuario
         u.first_name = request.POST.get('first_name', u.first_name)
         u.last_name = request.POST.get('last_name', u.last_name)
         u.email = request.POST.get('email', u.email)
         u.save()
-        
         messages.success(request, "✅ ¡Tus datos personales han sido actualizados!")
         return redirect('mi_perfil')
-        
     return render(request, 'usuarios/mi_perfil.html')
 
 # --- GESTIÓN DE TICKETS ---
@@ -157,28 +147,20 @@ def mi_perfil(request):
 def lista_tickets(request):
     cargo = obtener_cargo_seguro(request.user)
     
-    # --- 1. VISTA PARA PERSONAL TÉCNICO Y SUPERVISORES ---
     if cargo in ['Soporte', 'Administrador', 'Supervisor'] or request.user.is_superuser:
         tickets = Ticket.objects.all()
-        
-        # 🔔 Notificación Soporte
         if cargo == 'Soporte':
             tickets_pendientes = Ticket.objects.filter(asignado_a=request.user).exclude(estado='Cerrado').count()
             if tickets_pendientes > 0 and request.session.get('notificado_soporte') != tickets_pendientes:
                 messages.warning(request, f"🔔 ¡Hola {request.user.first_name}! Tienes {tickets_pendientes} ticket(s) asignado(s) por resolver.")
                 request.session['notificado_soporte'] = tickets_pendientes
-
-    # --- 2. VISTA PARA FUNCIONARIOS NORMALES ---
     else:
         tickets = Ticket.objects.filter(usuario=request.user)
-        
-        # 🔔 Notificación Funcionario
         resueltos = tickets.filter(estado='Cerrado').count()
         if resueltos > 0 and request.session.get('notificado_funcionario') != resueltos:
             messages.success(request, f"✅ ¡Aviso para {request.user.first_name}! Tienes {resueltos} reporte(s) que ya fueron solucionados y cerrados.")
             request.session['notificado_funcionario'] = resueltos
 
-    # --- 3. OBTENER VALORES DE LOS FILTROS ---
     area_id = request.GET.get('area')
     prio_id = request.GET.get('prioridad')
     est_id = request.GET.get('estado')
@@ -186,17 +168,14 @@ def lista_tickets(request):
     fecha_hasta = request.GET.get('hasta')
     mis_tickets = request.GET.get('mis_tickets') 
 
-    # --- 4. APLICAR FILTROS BÁSICOS ---
     if area_id: tickets = tickets.filter(area_id=area_id)
     if prio_id: tickets = tickets.filter(prioridad=prio_id) 
     if est_id: tickets = tickets.filter(estado=est_id) 
  
     if mis_tickets == '1':
         if cargo in ['Soporte', 'Administrador', 'Supervisor']:
-            # Si eres técnico, muestra solo los que te asignaron
             tickets = tickets.filter(asignado_a=request.user)
 
-    # --- 5. 🗓️ FILTRADO POR FECHAS ---
     if fecha_desde and fecha_hasta:
         try:
             inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
@@ -220,20 +199,44 @@ def lista_tickets(request):
 @login_required
 def crear_ticket(request):
     cargo = obtener_cargo_seguro(request.user)
-    f_class = TicketFormSoporteCrear if (cargo in ['Soporte', 'Administrador']) else TicketFormUsuario
+    f_class = TicketFormSoporteCrear if (cargo in ['Soporte', 'Administrador', 'Supervisor']) else TicketFormUsuario
+    
     if request.method == 'POST':
         form = f_class(request.POST)
         if form.is_valid():
             t = form.save(commit=False)
+            
             if cargo == 'Funcionario':
                 t.usuario = request.user
-                if hasattr(request.user, 'perfilusuario'): t.area = request.user.perfilusuario.area
+                if hasattr(request.user, 'perfilusuario'): 
+                    t.area = request.user.perfilusuario.area
+            else:
+                if not t.area and t.usuario and hasattr(t.usuario, 'perfilusuario'):
+                    t.area = t.usuario.perfilusuario.area
+            
             t.save()
             messages.success(request, "✅ Reporte enviado exitosamente.")
             return redirect('lista_tickets')
-    else: form = f_class()
-    return render(request, 'crear_ticket.html', {'form': form, 'cargo': cargo})
+    else: 
+        form = f_class()
+        
+        # --- FILTRO DE SEGURIDAD EN CASCADA ---
+        if 'usuario' in form.fields:
+            # 1. BASE: Nadie ve a la cuenta "Superusuario" del sistema
+            usuarios_permitidos = User.objects.filter(is_superuser=False)
+            
+            # 2. Si es SUPERVISOR: Ocultamos a los Administradores
+            if cargo == 'Supervisor':
+                usuarios_permitidos = usuarios_permitidos.exclude(perfilusuario__cargo='Administrador')
+                
+            # 3. Si es SOPORTE: Ocultamos a Administradores y Supervisores
+            elif cargo == 'Soporte':
+                usuarios_permitidos = usuarios_permitidos.exclude(perfilusuario__cargo__in=['Administrador', 'Supervisor'])
+            
+            # 4. Asignamos la lista limpia y la ordenamos alfabéticamente
+            form.fields['usuario'].queryset = usuarios_permitidos.order_by('username')
 
+    return render(request, 'crear_ticket.html', {'form': form, 'cargo': cargo})
 @login_required
 def atender_ticket(request, ticket_id):
     ticket = get_object_or_404(Ticket, pk=ticket_id)
@@ -254,7 +257,6 @@ def atender_ticket(request, ticket_id):
                 return redirect('atender_ticket', ticket_id=ticket.id)
             else:
                 messages.error(request, "❌ Error: Revisa los campos ingresados.")
-                
 
         elif accion == 'cerrar':
             if form.is_valid():
@@ -301,9 +303,10 @@ def inicio(request):
             messages.success(request, f"✅ ¡Notificación! Tienes {resueltos} reporte(s) solucionado(s) y cerrado(s).")
             request.session['notificado_funcionario'] = resueltos
 
-    # Contadores para las tarjetas
-    abiertos_count = Ticket.objects.filter(estado='Abierto').filter(Q(comentario_tecnico__isnull=True) | Q(comentario_tecnico='')).count()
-    en_proceso_count = Ticket.objects.filter(estado='Abierto').exclude(Q(comentario_tecnico__isnull=True) | Q(comentario_tecnico='')).count()
+    # --- CORRECCIÓN DE CONTADORES ---
+    # Ahora buscamos exactamente por el nombre del estado en la base de datos
+    abiertos_count = Ticket.objects.filter(estado='Abierto').count()
+    en_proceso_count = Ticket.objects.filter(estado='En Progreso').count()
     cerrados_count = Ticket.objects.filter(estado='Cerrado').count()
     
     return render(request, 'inicio.html', {
@@ -312,25 +315,18 @@ def inicio(request):
         'proceso': en_proceso_count,
         'cerrados': cerrados_count,
     })
-
 # --- GESTIÓN DE EQUIPOS  ---
 @login_required
 def listar_equipos(request):
     equipos = Equipo.objects.all().order_by('-id')
-    
-    # Capturar parámetros del formulario
     q = request.GET.get('q', '')
     tipo_sel = request.GET.get('tipo', '')
 
-    # Filtrar por texto (N° Bien o Marca)
     if q:
         equipos = equipos.filter(Q(numero_bien__icontains=q) | Q(marca__icontains=q))
-        
-    # Filtrar por Tipo de Equipo 
     if tipo_sel:
         equipos = equipos.filter(tipo_equipo=tipo_sel)
 
-    # Obtener los tipos únicos registrados en la BD para el <select> 
     tipos_disponibles = Equipo.objects.values_list('tipo_equipo', flat=True).distinct().exclude(tipo_equipo__isnull=True).exclude(tipo_equipo__exact='')
 
     return render(request, 'equipos/lista_equipos.html', {
@@ -372,20 +368,16 @@ def historial_equipo(request, equipo_id):
 
 @login_required
 def equipos_con_falla(request):
-    # 1. Capturamos fechas del calendario (si existen)
     fecha_desde = request.GET.get('desde')
     fecha_hasta = request.GET.get('hasta')
     rango = request.GET.get('rango', 'mes')
     hoy = timezone.now()
 
-    # 2. Lógica de selección
     if fecha_desde and fecha_hasta:
-        # Si el usuario usó el calendario
         inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
         fin = timezone.make_aware(datetime.strptime(fecha_hasta, '%Y-%m-%d'))
         periodo_nombre = f"Periodo Personalizado"
     else:
-        # Si el usuario usó los botones rápidos 
         fin = hoy
         if rango == 'semana':
             inicio = hoy - timedelta(days=7)
@@ -393,11 +385,10 @@ def equipos_con_falla(request):
         elif rango == 'año':
             inicio = hoy.replace(month=1, day=1, hour=0, minute=0)
             periodo_nombre = f"Año Fiscal {hoy.year}"
-        else: # Mes actual (Predeterminado)
+        else: 
             inicio = hoy.replace(day=1, hour=0, minute=0)
-            periodo_nombre = f"Mes de {hoy.strftime('%B %Y')}" # Ajustar a español si prefieres
+            periodo_nombre = f"Mes de {hoy.strftime('%B %Y')}" 
 
-    # 3. Filtrado en la Base de Datos
     equipos_ids = Ticket.objects.filter(
         fecha_creacion__range=(inicio, fin)
     ).values_list('equipo_id', flat=True).distinct()
@@ -410,17 +401,16 @@ def equipos_con_falla(request):
         'periodo_nombre': periodo_nombre,
         'fecha_inicio': inicio,
         'hoy': fin,
-        'fecha_desde_val': fecha_desde, # Para mantener el valor en el input
+        'fecha_desde_val': fecha_desde, 
         'fecha_hasta_val': fecha_hasta,
     })
-# --- REPORTES Y EXPORTACIÓN ---
 
+# --- REPORTES Y EXPORTACIÓN ---
 @login_required
 def dashboard_reportes(request):
-    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor', 'Soporte']: 
+    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor']: 
         raise PermissionDenied
 
-    # 1. Capturamos los parámetros de búsqueda
     fecha_desde = request.GET.get('desde')
     fecha_hasta = request.GET.get('hasta')
     rango = request.GET.get('rango', 'mes')
@@ -429,15 +419,12 @@ def dashboard_reportes(request):
     meses_es = {1: 'Enero', 2: 'Febrero', 3: 'Marzo', 4: 'Abril', 5: 'Mayo', 6: 'Junio',
                 7: 'Julio', 8: 'Agosto', 9: 'Septiembre', 10: 'Octubre', 11: 'Noviembre', 12: 'Diciembre'}
 
-    # 2. Lógica de selección de periodo
     if fecha_desde and fecha_hasta:
         try:
             inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
-            # Ajustamos el fin al último segundo del día seleccionado
             fin = timezone.make_aware(datetime.strptime(fecha_hasta, '%Y-%m-%d')).replace(hour=23, minute=59, second=59)
             periodo_nombre = "Periodo Personalizado"
         except ValueError:
-            # Fallback en caso de error en formato de fecha
             inicio = hoy.replace(day=1, hour=0, minute=0)
             fin = hoy
             periodo_nombre = f"{meses_es[hoy.month]} {hoy.year}"
@@ -449,11 +436,10 @@ def dashboard_reportes(request):
         elif rango == 'año':
             inicio = hoy.replace(month=1, day=1, hour=0, minute=0)
             periodo_nombre = f"Año Fiscal {hoy.year}"
-        else: # Mes actual por defecto
+        else: 
             inicio = hoy.replace(day=1, hour=0, minute=0)
             periodo_nombre = f"{meses_es[hoy.month]} {hoy.year}"
 
-    # 3. Filtrado de datos para los gráficos usando el rango exacto (inicio y fin)
     fa = Area.objects.annotate(
         total=Count('ticket', filter=Q(ticket__fecha_creacion__gte=inicio, ticket__fecha_creacion__lte=fin))
     ).order_by('-total')
@@ -477,44 +463,15 @@ def dashboard_reportes(request):
     })
 
 @login_required
-def equipos_con_falla(request):
-    rango = request.GET.get('rango', 'mes')
-    hoy = timezone.now()
-    meses_es = {1: 'Enero', 2: 'Febrero', 3: 'Marzo', 4: 'Abril', 5: 'Mayo', 6: 'Junio',
-                7: 'Julio', 8: 'Agosto', 9: 'Septiembre', 10: 'Octubre', 11: 'Noviembre', 12: 'Diciembre'}
-    
-    if rango == 'semana':
-        inicio = hoy - timedelta(days=7)
-        periodo_nombre = f"Semana del {inicio.strftime('%d/%m')} al {hoy.strftime('%d/%m')}"
-    elif rango == 'mes':
-        inicio = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        periodo_nombre = f"{meses_es[hoy.month]} {hoy.year}"
-    elif rango == 'año':
-        inicio = hoy.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
-        periodo_nombre = f"Año Fiscal {hoy.year}"
-    else:
-        inicio = hoy - timedelta(days=30)
-        periodo_nombre = "Últimos 30 días"
-
-    equipos_ids = Ticket.objects.filter(fecha_creacion__gte=inicio).values_list('equipo_id', flat=True).distinct()
-    equipos = Equipo.objects.filter(id__in=equipos_ids)
-
-    return render(request, 'equipos/lista_fallas_criticas.html', {
-        'equipos': equipos,
-        'rango': rango,
-        'periodo_nombre': periodo_nombre, # <--- Importante para el título
-        'fecha_inicio': inicio,
-        'hoy': hoy
-    })
-
-@login_required
 def exportar_excel_fallas(request):
+    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor']: 
+        raise PermissionDenied
+
     fecha_desde = request.GET.get('desde')
     fecha_hasta = request.GET.get('hasta')
     rango = request.GET.get('rango', 'mes')
     hoy = timezone.now()
 
-    # 1.Filtro por CALENDARIO 
     if fecha_desde and fecha_hasta:
         try:
             inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
@@ -542,7 +499,6 @@ def exportar_excel_fallas(request):
     
     ws.append(['ID Ticket', 'Fecha', 'Funcionario', 'Coordinación', 'Equipo', 'Falla', 'Estado'])
     
-    # 2. FILTRO CERRADO (Rango exacto entre inicio y fin)
     tickets = Ticket.objects.filter(fecha_creacion__range=(inicio, fin)).order_by('-fecha_creacion')
     
     for t in tickets:
@@ -564,12 +520,14 @@ def exportar_excel_fallas(request):
 
 @login_required
 def exportar_pdf_fallas(request):
+    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor']: 
+        raise PermissionDenied
+
     fecha_desde = request.GET.get('desde')
     fecha_hasta = request.GET.get('hasta')
     rango = request.GET.get('rango', 'mes')
     hoy = timezone.now()
 
-    # 1. LÓGICA DE CALENDARIO 
     if fecha_desde and fecha_hasta:
         try:
             inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
@@ -596,7 +554,6 @@ def exportar_pdf_fallas(request):
             etiqueta = "Mes Actual"
             nombre_archivo = "Mes"
 
-    # 2. FILTRO CERRADO
     tickets = Ticket.objects.filter(fecha_creacion__range=(inicio, fin)).order_by('-fecha_creacion')
 
     response = HttpResponse(content_type='application/pdf')
@@ -605,7 +562,6 @@ def exportar_pdf_fallas(request):
     p = canvas.Canvas(response, pagesize=letter)
     width, height = letter
 
-    # --- ENCABEZADO ---
     p.setFillColor(colors.HexColor("#020117"))
     p.rect(0, height - 1*inch, width, 1*inch, fill=1)
     
@@ -621,7 +577,6 @@ def exportar_pdf_fallas(request):
     p.drawString(0.5*inch, height - 1.55*inch, f"Periodo: {etiqueta}")
     p.drawString(0.5*inch, height - 1.75*inch, f"Generado por: {request.user.get_full_name() or request.user.username}")
 
-    # --- TABLA ---
     y = height - 2.2*inch
     p.setFont("Helvetica-Bold", 9)
     p.setFillColor(colors.HexColor("#f0f0f0"))

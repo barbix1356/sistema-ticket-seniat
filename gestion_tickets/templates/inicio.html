@@ -11,7 +11,7 @@
 
     {% if user.perfilusuario.cargo != 'Funcionario' or user.is_superuser %}
         
-       {% if tickets_nuevos_count > 0 and user.perfilusuario.cargo != 'Soporte' %}
+        {% if tickets_nuevos_count > 0 and user.perfilusuario.cargo != 'Soporte' %}
         <div class="row mb-4">
             <div class="col-12">
                 <div class="card bg-danger text-white border-0 shadow-sm animate-pulse-red" style="border-radius: 12px;">
@@ -20,11 +20,11 @@
                             <div class="display-5 me-3">🔔</div>
                             <div>
                                 <h5 class="fw-bold mb-0">¡Atención! Tienes {{ tickets_nuevos_count }} tickets sin revisar</h5>
-                                <p class="text-white-50 small mb-0">Revisa la bandeja para atender las solicitudes de los funcionarios.</p>
+                                <p class="text-white-50 small mb-0">Revisa la bandeja para coordinar la atención técnica.</p>
                             </div>
                         </div>
                         <a href="{% url 'lista_tickets' %}?estado=Abierto" class="btn btn-light text-danger fw-bold px-4 shadow-sm">
-                            Atender ahora <i class="bi bi-arrow-right-circle-fill ms-1"></i>
+                            Gestionar ahora <i class="bi bi-arrow-right-circle-fill ms-1"></i>
                         </a>
                     </div>
                 </div>
@@ -32,8 +32,7 @@
         </div>
         {% endif %}
 
-      <div class="row g-3 mb-4">
-            
+        <div class="row g-3 mb-4">
             <div class="col-md-4">
                 <a href="{% url 'lista_tickets' %}?estado=Abierto" class="text-decoration-none">
                     <div class="card border-0 shadow-sm text-white hover-card" style="background: linear-gradient(135deg, #0d6efd, #0a58ca);">
@@ -75,35 +74,12 @@
                     </div>
                 </a>
             </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <h5 class="fw-bold text-muted mb-0">Accesos Rápidos</h5>
             
-        </div>
-
-        <div class="row mb-5">
-            <div class="col-12">
-                <div class="card bg-dark text-white shadow-sm border-0" style="border-radius: 12px; border-left: 5px solid #fbc02d !important;">
-                    <div class="card-body d-flex justify-content-between align-items-center py-3 px-4">
-                        <div class="d-flex align-items-center">
-                            <div class="display-6 me-3">🛠️</div>
-                            <div>
-                                <h5 class="fw-bold mb-0 text-warning">Auditoría de Equipos Críticos</h5>
-                                <p class="text-white-50 small mb-0">Revisar el historial y listado de equipos que han presentado fallas.</p>
-                            </div>
-                        </div>
-                        <a href="{% url 'equipos_con_falla' %}" class="btn btn-warning fw-bold px-4 shadow-sm">
-                            Ir a la Lista <i class="bi bi-arrow-right-circle-fill ms-1"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    {% endif %}
-
-    <div class="row g-4 mb-4">
-        <h5 class="fw-bold text-muted mb-0"></h5>
-        
-        {% if user.perfilusuario.cargo != 'Funcionario' or user.is_superuser %}
-            <div class="col-md-3">
+            <div class="col-md-6 col-lg-3">
                 <a href="{% url 'crear_ticket' %}" class="text-decoration-none text-dark">
                     <div class="card border-0 shadow-sm h-100 hover-card bg-success-subtle">
                         <div class="card-body text-center p-4">
@@ -113,7 +89,8 @@
                     </div>
                 </a>
             </div>
-            <div class="col-md-3">
+
+            <div class="col-md-6 col-lg-3">
                 <a href="{% url 'lista_tickets' %}" class="text-decoration-none text-dark">
                     <div class="card border-0 shadow-sm h-100 hover-card">
                         <div class="card-body text-center p-4">
@@ -123,7 +100,8 @@
                     </div>
                 </a>
             </div>
-            <div class="col-md-3">
+
+            <div class="col-md-6 col-lg-3">
                 <a href="{% url 'listar_equipos' %}" class="text-decoration-none text-dark">
                     <div class="card border-0 shadow-sm h-100 hover-card">
                         <div class="card-body text-center p-4">
@@ -133,7 +111,9 @@
                     </div>
                 </a>
             </div>
-            <div class="col-md-3">
+
+            {% if user.perfilusuario.cargo == 'Supervisor' or user.perfilusuario.cargo == 'Administrador' or user.is_superuser %}
+            <div class="col-md-6 col-lg-3">
                 <a href="{% url 'dashboard_reportes' %}" class="text-decoration-none text-dark">
                     <div class="card border-0 shadow-sm h-100 hover-card">
                         <div class="card-body text-center p-4">
@@ -143,29 +123,54 @@
                     </div>
                 </a>
             </div>
-        {% else %}
+            {% endif %}
+        </div>
+
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card bg-dark text-white shadow-sm border-0" style="border-radius: 12px; border-left: 5px solid #fbc02d !important;">
+                    <div class="card-body d-flex justify-content-between align-items-center py-3 px-4">
+                        <div class="d-flex align-items-center">
+                            <div class="display-6 me-3">⚙️</div>
+                            <div>
+                                <h5 class="fw-bold mb-0 text-warning">Auditoría de Equipos Críticos</h5>
+                                <p class="text-white-50 small mb-0">Analizar fallas recurrentes de los 300 equipos de la región.</p>
+                            </div>
+                        </div>
+                        <a href="{% url 'equipos_con_falla' %}" class="btn btn-warning fw-bold px-4 shadow-sm">
+                            Ir al Historial <i class="bi bi-arrow-right-circle-fill ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    {% else %}
+        <div class="row g-4 mb-4">
             <div class="col-md-6">
                 <a href="{% url 'crear_ticket' %}" class="text-decoration-none text-dark">
-                    <div class="card border-0 shadow-sm h-100 hover-card bg-success-subtle">
-                        <div class="card-body text-center p-4">
-                            <div class="fs-2 mb-2">➕</div>
-                            <h6 class="fw-bold mb-0 text-success">Crear Nuevo Reporte</h6>
+                    <div class="card border-0 shadow-sm h-100 hover-card" style="background-color: #e8f5e9;">
+                        <div class="card-body text-center p-5">
+                            <i class="bi bi-tools display-3 text-success mb-3"></i>
+                            <h3 class="fw-bold text-success">Crear Nuevo Reporte</h3>
+                            <p class="text-muted">Reportar un incidente con su equipo bien nacional.</p>
                         </div>
                     </div>
                 </a>
             </div>
             <div class="col-md-6">
                 <a href="{% url 'lista_tickets' %}" class="text-decoration-none text-dark">
-                    <div class="card border-0 shadow-sm h-100 hover-card">
-                        <div class="card-body text-center p-4">
-                            <div class="fs-2 mb-2">🎫</div>
-                            <h6 class="fw-bold mb-0">Mis Reportes</h6>
+                    <div class="card border-0 shadow-sm h-100 hover-card" style="background-color: #e3f2fd;">
+                        <div class="card-body text-center p-5">
+                            <i class="bi bi-card-list display-3 text-primary mb-3"></i>
+                            <h3 class="fw-bold text-primary">Ver Mis Reportes</h3>
+                            <p class="text-muted">Consultar el estatus de sus solicitudes técnicas.</p>
                         </div>
                     </div>
                 </a>
             </div>
-        {% endif %}
-    </div>
+        </div>
+    {% endif %}
 
 </div>
 

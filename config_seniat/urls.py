@@ -21,8 +21,8 @@ urlpatterns = [
     path('usuarios/editar/<int:user_id>/', views.editar_usuario, name='editar_usuario'),
     path('usuarios/eliminar/<int:user_id>/', views.eliminar_usuario, name='eliminar_usuario'),
     path('usuarios/cambiar-clave/<int:user_id>/', views.cambiar_password_administrador, name='cambiar_password_admin'),
-path('mi-perfil/', views.mi_perfil, name='mi_perfil'),  
-path('mi-perfil/password/', views.cambiar_mi_password, name='cambiar_mi_password'),
+    path('mi-perfil/', views.mi_perfil, name='mi_perfil'),  
+    path('mi-perfil/password/', views.cambiar_mi_password, name='cambiar_mi_password'),
 
    
     # ---  EQUIPOS ---
@@ -32,10 +32,9 @@ path('mi-perfil/password/', views.cambiar_mi_password, name='cambiar_mi_password
     path('equipos/eliminar/<int:equipo_id>/', views.eliminar_equipo, name='eliminar_equipo'),
     path('equipos/historial/<int:equipo_id>/', views.historial_equipo, name='historial_equipo'),
     
-    # ---  REPORTES ---
+  # ---  REPORTES ---
     path('reportes/', views.dashboard_reportes, name='dashboard_reportes'),
     path('reportes/equipos-con-falla/', views.equipos_con_falla, name='equipos_con_falla'),
-    # CORREGIDO: Los nombres deben ser exportar_pdf_fallas y exportar_excel_fallas
     path('reportes/exportar/pdf/', views.exportar_pdf_fallas, name='exportar_pdf'),
     path('reportes/exportar/excel/', views.exportar_excel_fallas, name='exportar_excel'),
 

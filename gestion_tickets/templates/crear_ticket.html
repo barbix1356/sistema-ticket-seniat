@@ -1,15 +1,32 @@
 {% extends 'base.html' %}
 
 {% block content %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+    /* Ajustes para que Select2 se vea moderno y combine con Bootstrap */
+    .select2-container .select2-selection--single {
+        height: 38px;
+        border: 1px solid #dee2e6;
+        border-radius: 0.375rem;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px;
+        color: #212529;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px;
+    }
+</style>
+
 <div class="row justify-content-center">
     <div class="col-md-8">
         <div class="card shadow border-0">
-            <div class="card-header bg-primary text-white py-3">
+            <div class="card-header text-white py-3" style="background-color: var(--azul-seniat);">
                 <h4 class="mb-0">🆕 Reportar Nueva Falla Técnica</h4>
             </div>
             <div class="card-body p-4 bg-white">
                 
-                <div class="alert alert-info py-2 mb-4 small">
+                <div class="alert alert-info py-2 mb-4 small border-0 shadow-sm" style="background-color: #e3f2fd; color: #084298;">
                     ℹ️ <strong>Nota:</strong> Su reporte será enviado directamente al equipo de Soporte Técnico.
                 </div>
 
@@ -19,39 +36,53 @@
                     <div class="row g-3">
                         {% if cargo != 'Funcionario' %}
                             <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">Funcionario afectado:</label>
+                                <label class="form-label fw-bold" style="color: var(--azul-seniat);">
+                                    Funcionario afectado:
+                                    {% if form.usuario.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
+                                </label>
                                 {{ form.usuario }}
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">Coordinación:</label>
+                                <label class="form-label fw-bold" style="color: var(--azul-seniat);">
+                                    Coordinación:
+                                    {% if form.area.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
+                                </label>
                                 {{ form.area }}
                             </div>
                         {% else %}
                             <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">Funcionario:</label>
+                                <label class="form-label fw-bold" style="color: var(--azul-seniat);">Funcionario:</label>
                                 <input type="text" class="form-control bg-light" value="{{ user.get_full_name }}" readonly>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">Coordinación:</label>
+                                <label class="form-label fw-bold" style="color: var(--azul-seniat);">Coordinación:</label>
                                 <input type="text" class="form-control bg-light" value="{{ user.perfilusuario.area.nombre_area }}" readonly>
                             </div>
                         {% endif %}
 
                         <div class="col-12 mb-3">
-                            <label class="form-label fw-bold">¿Qué equipo presenta la falla?</label>
+                            <label class="form-label fw-bold" style="color: var(--azul-seniat);">
+                                ¿Qué equipo presenta la falla?
+                                {% if form.equipo.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
+                            </label>
                             {{ form.equipo }}
-                            <div class="form-text">Seleccione el equipo por su **Número de Bien Nacional**.</div>
+                            <div class="form-text text-muted">Puede buscar el equipo por su **Marca** o por su **Número de Bien Nacional**.</div>
                         </div>
 
                         <div class="col-12 mb-4">
-                            <label class="form-label fw-bold text-primary">Descripción detallada del problema:</label>
+                            <label class="form-label fw-bold" style="color: var(--azul-seniat);">
+                                Descripción detallada del problema:
+                                {% if form.descripcion_incidente.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
+                            </label>
                             {{ form.descripcion_incidente }}
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-between border-top pt-4">
-                        <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary">← Volver al listado</a>
-                        <button type="submit" class="btn btn-primary btn-lg px-5 shadow-sm">
+                    <div class="d-flex justify-content-between border-top pt-4 mt-2">
+                        <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary px-4">
+                            <i class="bi bi-arrow-left"></i> Volver
+                        </a>
+                        <button type="submit" class="btn text-white btn-lg px-5 shadow-sm" style="background-color: var(--azul-seniat);">
                             Enviar Reporte 🚀
                         </button>
                     </div>
@@ -61,28 +92,46 @@
     </div>
 </div>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const selectUsuario = document.getElementById('id_usuario');
-        const selectArea = document.getElementById('id_area');
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
-        if (selectUsuario && selectArea) {
-            selectUsuario.addEventListener('change', function() {
-                const userId = this.value;
-                if (userId) {
-                    // Llamada AJAX a la nueva ruta
-                    fetch(`{% url 'obtener_area_usuario' %}?user_id=${userId}`)
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.area_id) {
-                                selectArea.value = data.area_id;
-                            } else {
-                                selectArea.value = ""; // Limpiar si no tiene área
-                            }
-                        });
-                }
+<script>
+    $(document).ready(function() {
+        
+        // Clases de Bootstrap básicas
+        $('input[type="text"], textarea').addClass('form-control');
+        $('select').not('#id_usuario, #id_equipo').addClass('form-select');
+
+        // MAGIA UX: Activamos el buscador (Select2) en Usuario y Equipo
+        if ($('#id_usuario').length) {
+            $('#id_usuario').select2({
+                placeholder: "🔍 Escriba el nombre para buscar...",
+                allowClear: true
             });
         }
+        
+        $('#id_equipo').select2({
+            placeholder: "🔍 Buscar por marca o bien nacional...",
+            allowClear: true
+        });
+
+        // Lógica AJAX: Cuando elijo un usuario, busco su coordinación automáticamente
+        $('#id_usuario').on('change', function() {
+            var userId = $(this).val();
+            if (userId) {
+                $.ajax({
+                    url: "{% url 'obtener_area_usuario' %}",
+                    data: { 'user_id': userId },
+                    success: function(data) {
+                        if (data.area_id) {
+                            $('#id_area').val(data.area_id);
+                        } else {
+                            $('#id_area').val("");
+                        }
+                    }
+                });
+            }
+        });
     });
 </script>
 {% endblock %}

@@ -4,57 +4,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Tickets - SENIAT</title>
+    <title>SIGETI - SENIAT</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
-        :root { --azul-seniat:#020117; --rojo-seniat: #d32f2f; --gris-fondo: #f8f9fa; }
-        body { background-color: var(--gris-fondo); font-family: 'Segoe UI', sans-serif; }
-        .navbar-seniat { background-color: var(--azul-seniat); box-shadow: 0 2px 10px rgba(0,0,0,0.2); padding: 0.5rem 1.5rem; }
-        .sidebar { min-height: 100vh; background: white; border-right: 1px solid #e0e0e0; padding-top: 1.5rem; }
-        .nav-link { color: #444; font-weight: 500; padding: 0.8rem 1.2rem; border-radius: 8px; margin: 0.2rem 0.8rem; transition: 0.2s; display: flex; align-items: center; }
-        .nav-link:hover { background: #f0f2f5; color: var(--azul-seniat); transform: translateX(4px); }
+        :root { 
+            --azul-seniat: #020117; 
+            --rojo-seniat: #d32f2f; 
+            --gris-suave: #f8f9fa;
+            --texto-muted: #6c757d;
+        }
+        body { background-color: var(--gris-suave); font-family: 'Inter', 'Segoe UI', sans-serif; color: var(--azul-seniat); }
+        
+        /* Navbar Estilo Minimalista */
+        .navbar-seniat { background-color: var(--azul-seniat); padding: 0.6rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        
+        /* Sidebar Refinado (Lujo Silencioso) */
+        .sidebar { min-height: 100vh; background: white; border-right: 1px solid #eef0f2; padding-top: 2rem; }
+        .nav-link { 
+            color: var(--texto-muted); 
+            font-weight: 500; 
+            padding: 0.7rem 1.2rem; 
+            margin: 0.2rem 1rem; 
+            border-radius: 8px; 
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+        .nav-link:hover { background: #f0f2f5; color: var(--azul-seniat); }
         .nav-link.active { background: var(--azul-seniat); color: white !important; }
         
-        /* Animación de la flechita del menú */
-        .nav-link .bi-chevron-down { transition: transform 0.3s ease; }
-        .nav-link[aria-expanded="true"] .bi-chevron-down { transform: rotate(180deg); }
-
-        /* Efecto de pulso */
-        .animate-pulse-red { animation: pulse-red 2s infinite; }
-        @keyframes pulse-red {
-            0% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0.4); }
-            70% { box-shadow: 0 0 0 5px rgba(211, 47, 47, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0); }
+        /* Secciones del Menú */
+        .sidebar-heading { 
+            font-size: 0.7rem; 
+            letter-spacing: 1px; 
+            color: #adb5bd; 
+            padding: 0 1.5rem; 
+            margin-top: 1.5rem; 
+            margin-bottom: 0.5rem;
         }
+
+        /* Área de Contenido */
+        main { background-color: var(--gris-suave); min-height: 100vh; }
+        .alert { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
     </style>
 </head>
 <body>
     <nav class="navbar navbar-dark navbar-seniat sticky-top">
         <a class="navbar-brand d-flex align-items-center fw-bold" href="{% url 'inicio' %}">
-            <img src="{% static 'img/logo_seniat.png' %}" alt="SENIAT" height="45">
-            <span class="ms-2 d-none d-sm-inline">Soporte Maturín</span>
+            <img src="{% static 'img/logo_seniat.png' %}" alt="SENIAT" height="40">
+            <span class="ms-2 d-none d-sm-inline" style="letter-spacing: 1px;">Soporte Maturín</span>
         </a>
         
         <div class="d-flex align-items-center text-white">
-            <div class="dropdown text-end ms-3">
-                <a href="#" class="d-block link-light text-decoration-none dropdown-toggle d-flex align-items-center" id="dropdownUser" data-bs-toggle="dropdown" aria-expanded="false">
+            <div class="dropdown">
+                <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" id="userMenu" data-bs-toggle="dropdown">
                     <div class="text-end me-2 d-none d-md-block">
-                        <div class="small lh-1 fw-bold">{{ user.get_full_name|default:user.username }}</div>
-                        <span class="badge bg-light text-dark text-uppercase mt-1" style="font-size: 0.6rem;">{{ user.perfilusuario.cargo }}</span>
+                        <div class="small fw-bold lh-1">{{ user.get_full_name|default:user.username }}</div>
+                        <span class="text-white-50" style="font-size: 0.7rem;">{{ user.perfilusuario.cargo|upper }}</span>
                     </div>
-                    <div class="bg-light rounded-circle text-center d-flex align-items-center justify-content-center shadow-sm" style="width: 38px; height: 38px;">
-                        <span class="fw-bold text-dark fs-5" style="font-family: Arial;">{{ user.username|make_list|first|upper }}</span>
+                    <div class="bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 35px; height: 35px;">
+                        <span class="text-dark fw-bold small">{{ user.username|make_list|first|upper }}</span>
                     </div>
                 </a>
-                <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2" aria-labelledby="dropdownUser">
-                    <li><h6 class="dropdown-header text-primary fw-bold">Mi Cuenta</h6></li>
-              <li><a class="dropdown-item py-2" href="{% url 'mi_perfil' %}"><i class="bi bi-person-lines-fill me-2 text-muted"></i> Mi Perfil</a></li>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+                    <li><a class="dropdown-item py-2" href="{% url 'mi_perfil' %}"><i class="bi bi-person me-2"></i> Mi Perfil</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li>
-                        <form action="{% url 'logout' %}" method="post" class="m-0 px-2 py-1">
+                        <form action="{% url 'logout' %}" method="post" class="px-2">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-danger btn-sm w-100 fw-bold"><i class="bi bi-box-arrow-right me-2"></i> Cerrar Sesión</button>
+                            <button type="submit" class="btn btn-danger btn-sm w-100"><i class="bi bi-power me-2"></i> Salir</button>
                         </form>
                     </li>
                 </ul>
@@ -64,75 +82,74 @@
 
     <div class="container-fluid">
         <div class="row">
-            <nav class="col-md-3 col-lg-2 sidebar collapse d-md-block">
-                <ul class="nav flex-column">
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'inicio' %}active{% endif %}" href="{% url 'inicio' %}">
-                            <i class="bi bi-house-door me-2"></i> Inicio
-                        </a>
-                    </li>
+            
+            <nav class="col-md-3 col-lg-2 sidebar collapse d-md-block shadow-sm">
+                <div class="position-sticky">
+                    <ul class="nav flex-column">
+                        
+                        <h6 class="sidebar-heading text-uppercase fw-bold">General</h6>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'inicio' %}">
+                                <i class="bi bi-grid-1x2 me-2"></i> Panel de Inicio
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'lista_tickets' %}">
+                                <i class="bi bi-ticket-perforated me-2"></i> Mis Tickets
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'crear_ticket' %}">
+                                <i class="bi bi-plus-circle me-2"></i> Nuevo Reporte
+                            </a>
+                        </li>
 
-                    <li class="nav-item">
-                        <a class="nav-link {% if 'tickets' in request.path %}active{% else %}collapsed{% endif %}" href="#submenuTickets" data-bs-toggle="collapse" role="button" aria-expanded="{% if 'tickets' in request.path %}true{% else %}false{% endif %}" aria-controls="submenuTickets">
-                            <i class="bi bi-ticket-perforated me-2"></i> Gestión de Tickets 
-                            <i class="bi bi-chevron-down ms-auto"></i>
-                            
-                            {% if tickets_nuevos_count > 0 and user.perfilusuario.cargo != 'Soporte' %}
-                                <span class="badge rounded-pill bg-danger ms-2 animate-pulse-red">{{ tickets_nuevos_count }}</span>
+                        {% if user.perfilusuario.cargo != 'Funcionario' or user.is_superuser %}
+                            <h6 class="sidebar-heading text-uppercase fw-bold">Gestión Técnica</h6>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'listar_equipos' %}">
+                                    <i class="bi bi-pc-display me-2"></i> Inventario
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'listar_usuarios' %}">
+                                    <i class="bi bi-people me-2"></i> Usuarios
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% if user.perfilusuario.cargo == 'Supervisor' or user.perfilusuario.cargo == 'Administrador' or user.is_superuser %}
+                            <h6 class="sidebar-heading text-uppercase fw-bold">Auditoría</h6>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'dashboard_reportes' %}">
+                                    <i class="bi bi-bar-chart-line me-2"></i> Estadísticas
+                                </a>
+                            </li>
                             {% endif %}
-                        </a>
-                        <div class="collapse {% if 'tickets' in request.path %}show{% endif %}" id="submenuTickets">
-                            <ul class="nav flex-column ms-3 mt-1 mb-2" style="border-left: 2px solid #e0e0e0;">
-                                <li class="nav-item">
-                                    <a class="nav-link small py-1 text-muted" href="{% url 'crear_ticket' %}"><i class="bi bi-plus-circle me-2"></i>Nuevo Reporte</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link small py-1 text-muted" href="{% url 'lista_tickets' %}"><i class="bi bi-list-ul me-2"></i>Bandeja General</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link small py-1 text-muted" href="{% url 'lista_tickets' %}?mis_tickets=1"><i class="bi bi-person-badge me-2"></i>Mis Tickets</a>
-                                </li>
-                            </ul>
-                        </div>
-                    </li>
 
-                    {% if user.perfilusuario.cargo != 'Funcionario' %}
-                    <h6 class="sidebar-heading px-4 mt-4 mb-1 text-muted text-uppercase small fw-bold">Administración</h6>
-                    <li class="nav-item">
-                        <a class="nav-link {% if 'equipos' in request.path %}active{% endif %}" href="{% url 'listar_equipos' %}">
-                            <i class="bi bi-pc-display me-2"></i> Equipos
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if 'reportes' in request.path %}active{% endif %}" href="{% url 'dashboard_reportes' %}">
-                            <i class="bi bi-graph-up me-2"></i> Reportes
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if 'usuarios' in request.path %}active{% endif %}" href="{% url 'listar_usuarios' %}">
-                            <i class="bi bi-people me-2"></i> Usuarios
-                        </a>
-                    </li>
-                    {% endif %}
-                </ul>
+                    </ul>
+                </div>
             </nav>
 
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
                 
                 {% if messages %}
                     {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-                    </div>
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
                     {% endfor %}
                 {% endif %}
 
-                {% block content %}{% endblock %}
-                
+                {% block content %}
+                {% endblock %}
+
             </main>
+            
         </div>
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
