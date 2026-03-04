@@ -40,8 +40,10 @@ def obtener_area_usuario(request):
 # --- GESTIÓN DE USUARIOS ---
 @login_required
 def listar_usuarios(request):
-    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor', 'Soporte']: 
-        return redirect('lista_tickets')
+
+    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor']:
+        messages.error(request, "❌ Acceso denegado: Módulo exclusivo para Jefatura.")
+        return redirect('inicio')
     
     usuarios = User.objects.select_related('perfilusuario').all().order_by('username')
     
@@ -69,53 +71,55 @@ def listar_usuarios(request):
 
 @login_required
 def crear_usuario(request):
+
+    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor']:
+        messages.error(request, "❌ Acceso denegado: Módulo exclusivo para Jefatura.")
+        return redirect('inicio')
+
     if request.method == 'POST':
         form = RegistroUsuarioForm(request.POST)
-        if form.is_valid(): form.save(); messages.success(request, "✅ Usuario creado."); return redirect('listar_usuarios')
-    else: form = RegistroUsuarioForm()
+        if form.is_valid(): 
+            form.save()
+            messages.success(request, "✅ Usuario creado.")
+            return redirect('listar_usuarios')
+    else: 
+        form = RegistroUsuarioForm()
     return render(request, 'usuarios/crear_usuario.html', {'form': form})
 
 @login_required
 def editar_usuario(request, user_id):
+
+    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor']:
+        messages.error(request, "❌ Acceso denegado: Módulo exclusivo para Jefatura.")
+        return redirect('inicio')
+
     u = get_object_or_404(User, pk=user_id)
     cargo_actual = obtener_cargo_seguro(request.user)
-    
-    #  SOLO EDITA FUNCIONARIOS ---
-    if cargo_actual == 'Soporte' and hasattr(u, 'perfilusuario') and u.perfilusuario.cargo != 'Funcionario':
-        messages.error(request, "❌ Acceso denegado: Solo puedes editar cuentas de funcionarios regulares.")
-        return redirect('listar_usuarios')
 
     if request.method == 'POST':
         cargo_nuevo = request.POST.get('cargo')
-        
-        # SOPORTE NO ASIGNE CARGOS ALTOS ---
-        if cargo_actual == 'Soporte' and cargo_nuevo in ['Administrador', 'Supervisor', 'Soporte']:
-            messages.error(request, "❌ Acceso denegado: No tienes permisos para asignar este rol.")
-            return redirect('listar_usuarios')
-
         u.first_name, u.last_name, u.email = request.POST.get('first_name'), request.POST.get('last_name'), request.POST.get('email')
         u.save()
         p, _ = PerfilUsuario.objects.get_or_create(usuario=u)
         p.cargo, p.area_id = cargo_nuevo, request.POST.get('area')
         p.save()
-        messages.success(request, "✅ Perfil actualizado.")
+        messages.success(request, "✅ Perfil de usuario actualizado.")
         return redirect('listar_usuarios')
         
     return render(request, 'usuarios/editar_usuario.html', {
         'usuario': u, 
         'coordinaciones': Area.objects.all(),
-        'cargo_actual': cargo_actual 
+        'cargo_actual': cargo_actual
     })
 
 @login_required
 def eliminar_usuario(request, user_id):
+  
+    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor']:
+        messages.error(request, "❌ Acceso denegado: Módulo exclusivo para Jefatura.")
+        return redirect('inicio')
+
     u = get_object_or_404(User, pk=user_id)
-    cargo_actual = obtener_cargo_seguro(request.user)
-    
-    # -Soporte no puede eliminar usuarios
-    if cargo_actual == 'Soporte':
-        messages.error(request, "❌ Acceso denegado: No tienes permisos para eliminar usuarios.")
-        return redirect('listar_usuarios')
     
     if request.user == u: 
         return redirect('listar_usuarios')  
@@ -133,22 +137,23 @@ def eliminar_usuario(request, user_id):
 
 @login_required
 def cambiar_password_administrador(request, user_id):
+ 
+    if obtener_cargo_seguro(request.user) not in ['Administrador', 'Supervisor']:
+        messages.error(request, "❌ Acceso denegado: Módulo exclusivo para Jefatura.")
+        return redirect('inicio')
+
     u = get_object_or_404(User, pk=user_id)
-    cargo_actual = obtener_cargo_seguro(request.user)
-    
-    if cargo_actual == 'Soporte':
-        messages.error(request, "❌ Acceso denegado: Solo Supervisores y Administradores pueden resetear contraseñas.")
-        return redirect('listar_usuarios')
 
     if request.method == 'POST':
         form = SetPasswordForm(u, request.POST)
         if form.is_valid(): 
             form.save()
-            messages.success(request, "🔑 Clave actualizada.")
+            messages.success(request, "🔑 Contraseña del usuario actualizada exitosamente.")
             return redirect('listar_usuarios')
     else: 
         form = SetPasswordForm(u)
     return render(request, 'usuarios/cambiar_password_admin.html', {'form': form, 'usuario_objetivo': u})
+
 @login_required
 def cambiar_mi_password(request):
     if request.method == 'POST':
@@ -201,11 +206,11 @@ def lista_tickets(request):
             messages.warning(request, f"🔔 ¡Hola {request.user.first_name}! Tienes {tickets_pendientes} ticket(s) asignado(s) por resolver.")
             request.session['notificado_soporte'] = tickets_pendientes
 
-    # --- JEFATURA LO VE TODO ---
+
     elif cargo in ['Administrador', 'Supervisor'] or request.user.is_superuser:
         tickets = Ticket.objects.all()
         
-    # --- FUNCIONARIOS SOLO VEN LOS SUYOS ---
+
     else:
         tickets = Ticket.objects.filter(usuario=request.user)
         resueltos = tickets.filter(estado='Cerrado').count()
@@ -352,10 +357,9 @@ def inicio(request):
             messages.success(request, f"✅ ¡Notificación! Tienes {resueltos} reporte(s) solucionado(s) y cerrado(s).")
             request.session['notificado_funcionario'] = resueltos
 
-    # --- CORRECCIÓN DE CONTADORES ---
-    # Ahora buscamos exactamente por el nombre del estado en la base de datos
+
     abiertos_count = Ticket.objects.filter(estado='Abierto').count()
-    en_proceso_count = Ticket.objects.filter(estado='En Progreso').count()
+    en_proceso_count = Ticket.objects.filter(estado='En Proceso').count()
     cerrados_count = Ticket.objects.filter(estado='Cerrado').count()
     
     return render(request, 'inicio.html', {
@@ -641,7 +645,7 @@ def exportar_pdf_fallas(request):
     # Diseño corporativo PDF
     p.setFont("Helvetica-Bold", 14)
     p.setFillColor(colors.HexColor("#020117"))
-    p.drawString(0.5*inch, height - 1*inch, "Sistema de Gestión Técnica (SIGETI) - SENIAT")
+    p.drawString(0.5*inch, height - 1*inch, "SENIF - SENIAT")
     
     p.setFont("Helvetica-Bold", 11)
     p.setFillColor(colors.black)
@@ -668,7 +672,6 @@ def exportar_pdf_fallas(request):
     p.setFont("Helvetica", 8)
     
     for t in tickets:
-        # Paginación automática si la lista es muy larga
         if y < 1*inch: 
             p.showPage()
             y = height - 1*inch

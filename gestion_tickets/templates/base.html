@@ -144,13 +144,13 @@
                     </a>
                 </li>
                 
-    {% if user.perfilusuario.cargo == 'Administrador' or user.perfilusuario.cargo == 'Supervisor' or user.perfilusuario.cargo == 'Soporte' or user.is_superuser %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if 'usuario' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'listar_usuarios' %}">
-                            <i class="bi bi-people-fill me-2 fs-5 align-middle"></i> Usuarios
-                        </a>
-                    </li>
-                {% endif %}
+{% if user.perfilusuario.cargo == 'Administrador' or user.perfilusuario.cargo == 'Supervisor' or user.is_superuser %}
+    <li class="nav-item">
+        <a class="nav-link {% if 'usuario' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'listar_usuarios' %}">
+            <i class="bi bi-people-fill me-2 fs-5 align-middle"></i> Usuarios
+        </a>
+    </li>
+{% endif %}
             </ul>
         {% endif %}
 
