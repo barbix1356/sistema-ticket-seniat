@@ -2,20 +2,49 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="fw-bold" style="color: var(--azul-seniat);">🏛️ Gestión de Tickets - SENIAT Maturín</h2>
+    <h2 class="fw-bold" style="color: var(--azul-seniat); letter-spacing: -0.5px;"> Gestionar Tickets</h2>
     <div class="d-flex gap-2">
-        <a href="{% url 'crear_ticket' %}" class="btn btn-success shadow-sm">+ Nuevo Reporte</a>
+        <a href="{% url 'crear_ticket' %}" class="btn btn-success shadow-sm rounded-pill px-4 fw-bold">+ Nuevo Reporte</a>
     </div>
 </div>
 
-<div class="card shadow-sm border-0 mb-4" style="background-color: #f8f9fa; border-left: 5px solid var(--azul-seniat) !important;">
+{% if cargo_usuario == 'Soporte' %}
+<div class="mb-4">
+    <ul class="nav nav-pills p-1 bg-white shadow-sm" style="border-radius: 12px; display: inline-flex;">
+        <li class="nav-item">
+            <a class="nav-link fw-bold px-4 {% if filtro_actual == 'mis_tickets' %}active{% endif %}" 
+               href="?filtro=mis_tickets" 
+               style="{% if filtro_actual == 'mis_tickets' %}background-color: var(--azul-seniat); border-radius: 10px;{% else %}color: #6c757d;{% endif %}">
+               <i class="bi bi-person-workspace me-1"></i> Mis Pendientes
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link fw-bold px-4 {% if filtro_actual == 'sin_asignar' %}active{% endif %}" 
+               href="?filtro=sin_asignar"
+               style="{% if filtro_actual == 'sin_asignar' %}background-color: var(--azul-seniat); border-radius: 10px;{% else %}color: #6c757d;{% endif %}">
+               <i class="bi bi-inbox me-1"></i> Sin Asignar
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link fw-bold px-4 {% if filtro_actual == 'todos' %}active{% endif %}" 
+               href="?filtro=todos"
+               style="{% if filtro_actual == 'todos' %}background-color: var(--azul-seniat); border-radius: 10px;{% else %}color: #6c757d;{% endif %}">
+               <i class="bi bi-collection me-1"></i> Todos
+            </a>
+        </li>
+    </ul>
+</div>
+{% endif %}
+
+<div class="card shadow-sm border-0 mb-4" style="background-color: #ffffff; border-radius: 12px;">
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="filtro" value="{{ filtro_actual }}">
             
             {% if cargo_usuario != 'Funcionario' %}
             <div class="col-md-3">
                 <label class="form-label small fw-bold text-muted mb-1">Coordinación:</label>
-                <select name="area" class="form-select form-select-sm">
+                <select name="area" class="form-select form-select-sm" style="border-radius: 8px;">
                     <option value="">Todas</option>
                     {% for a in areas %}
                         <option value="{{ a.id }}" {% if area_sel == a.id|stringformat:"s" %}selected{% endif %}>{{ a.nombre_area }}</option>
@@ -26,7 +55,7 @@
             
             <div class="col-md-2">
                 <label class="form-label small fw-bold text-muted mb-1">Estado:</label>
-                <select name="estado" class="form-select form-select-sm">
+                <select name="estado" class="form-select form-select-sm" style="border-radius: 8px;">
                     <option value="">Todos</option>
                     {% for e in estados %}
                         <option value="{{ e.id }}" {% if est_sel == e.id|stringformat:"s" %}selected{% endif %}>{{ e.nombre_estado }}</option>
@@ -36,88 +65,122 @@
 
             <div class="col-md-2">
                 <label class="form-label small fw-bold text-muted mb-1">Desde:</label>
-                <input type="date" name="desde" class="form-control form-control-sm" value="{{ fecha_desde_val }}">
+                <input type="date" name="desde" class="form-control form-control-sm" style="border-radius: 8px;" value="{{ fecha_desde_val }}">
             </div>
             <div class="col-md-2">
                 <label class="form-label small fw-bold text-muted mb-1">Hasta:</label>
-                <input type="date" name="hasta" class="form-control form-control-sm" value="{{ fecha_hasta_val }}">
+                <input type="date" name="hasta" class="form-control form-control-sm" style="border-radius: 8px;" value="{{ fecha_hasta_val }}">
             </div>
 
             <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold shadow-sm">🔍 Filtrar</button>
-                <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary btn-sm shadow-sm">Limpiar</a>
+                <button type="submit" class="btn text-white btn-sm w-100 fw-bold shadow-sm" style="background-color: var(--azul-seniat); border-radius: 8px;">🔍 Filtrar</button>
+                <a href="{% url 'lista_tickets' %}?filtro={{ filtro_actual }}" class="btn btn-light btn-sm fw-bold border" style="border-radius: 8px;">Limpiar</a>
             </div>
         </form>
     </div>
 </div>
 
-<div class="card shadow border-0">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0 align-middle">
-                <thead class="table-dark" style="background-color: var(--azul-seniat);">
-                    <tr>
-                        <th class="ps-3">ID</th>
-                        <th>Fecha</th>
-                        <th>Funcionario</th>
-                        <th>Equipo</th> 
-                        <th class="text-center">Aviso</th> 
-                        <th class="text-center">Estado</th>
-                        <th class="text-center">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for t in tickets %}
-                    <tr>
-                        <td class="ps-3 fw-bold">#{{ t.id }}</td>
-                        <td class="small">{{ t.fecha_creacion|date:"d/m/Y H:i" }}</td>
-                        <td>{{ t.usuario.get_full_name|default:t.usuario.username }}</td>
-                        <td>{{ t.equipo.marca }} <br><small class="text-muted">BN: {{ t.equipo.numero_bien }}</small></td>
-                        
-                        <td class="text-center">
-                            {% if t.estado == 'Cerrado' %}
-                                <span class="badge bg-success-subtle text-success border border-success-subtle px-3">
-                                    <i class="bi bi-check-circle-fill"></i> Resuelto
-                                </span>
-                            {% elif t.comentario_tecnico %}
-                                <span class="badge bg-info text-white shadow-sm px-3">
-                                    <i class="bi bi-gear-fill"></i> En proceso
-                                </span>
-                            {% else %}
-                                <span class="badge rounded-pill bg-danger shadow-sm px-3">
-                                    <i class="bi bi-megaphone-fill"></i> NUEVO
-                                </span>
-                            {% endif %}
-                        </td>
-
-                        <td class="text-center">
-                            <span class="badge {% if t.estado == 'Abierto' %}bg-primary{% elif t.estado == 'Cerrado' %}bg-success{% else %}bg-warning text-dark{% endif %}">
-                                {{ t.estado }}
-                            </span>
-                        </td>
-
-                        <td class="text-center">
-                            <div class="btn-group gap-1">
-                                <a href="{% url 'atender_ticket' t.id %}" class="btn btn-sm {% if t.estado == 'Cerrado' %}btn-outline-success{% else %}btn-warning shadow-sm{% endif %}">
-                                    {% if t.estado == 'Cerrado' %}✅ Informe{% else %}🛠️ Atender{% endif %}
-                                </a>
-                                
-                                <a href="{% url 'historial_equipo' t.equipo.id %}" class="btn btn-sm btn-info text-white shadow-sm" title="Historial de fallas">
-                                    📋 Historial
-                                </a>
-
-                                {% if cargo_usuario != 'Funcionario' %}
-                                    <a href="{% url 'eliminar_ticket' t.id %}" class="btn btn-sm btn-outline-danger shadow-sm" onclick="return confirm('¿Eliminar reporte #{{ t.id }}?');">🗑️</a>
-                                {% endif %}
-                            </div>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="7" class="text-center py-5 text-muted">No se encontraron registros en estas fechas.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+{% if not tickets %}
+    <div class="row justify-content-center mt-4 mb-5">
+        <div class="col-md-8 text-center">
+            <div class="card border-0 shadow-sm" style="border-radius: 16px; background-color: white;">
+                <div class="card-body p-5">
+                    <div class="display-1 text-muted opacity-25 mb-3">☕</div>
+                    
+                    {% if cargo_usuario == 'Soporte' and filtro_actual == 'mis_tickets' %}
+                        <h3 class="fw-bold text-dark">¡Bandeja Limpia!</h3>
+                        <p class="text-muted mb-4 fs-5">No tienes ningún ticket técnico asignado en este momento. Has resuelto todas tus tareas pendientes.</p>
+                        <a href="?filtro=sin_asignar" class="btn text-white btn-lg px-5 shadow-sm" style="border-radius: 10px; background-color: var(--azul-seniat);">
+                            <i class="bi bi-inbox-fill me-2"></i> Ver casos sin asignar
+                        </a>
+                    {% else %}
+                        <h3 class="fw-bold text-dark">No hay resultados</h3>
+                        <p class="text-muted mb-4 fs-5">No encontramos tickets que coincidan con los filtros seleccionados.</p>
+                        <a href="{% url 'lista_tickets' %}?filtro={{ filtro_actual }}" class="btn btn-outline-secondary px-4 fw-bold" style="border-radius: 10px;">
+                            <i class="bi bi-arrow-counterclockwise me-2"></i> Limpiar filtros
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
         </div>
     </div>
-</div>
+{% else %}
+    <div class="card shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead style="background-color: #f4f6f8; color: #495057;">
+                        <tr>
+                            <th class="ps-4 py-3 border-0">ID</th>
+                            <th class="py-3 border-0">Fecha</th>
+                            <th class="py-3 border-0">Funcionario</th>
+                            <th class="py-3 border-0">Equipo</th> 
+                            <th class="text-center py-3 border-0">Aviso</th> 
+                            <th class="text-center py-3 border-0">Estado</th>
+                            <th class="text-center py-3 border-0">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in tickets %}
+                        <tr>
+                            <td class="ps-4 fw-bold text-muted">#{{ t.id }}</td>
+                            <td class="small text-muted">{{ t.fecha_creacion|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                <div class="fw-bold" style="color: var(--azul-seniat);">{{ t.usuario.get_full_name|default:t.usuario.username }}</div>
+                                <div class="small text-muted">{{ t.area.nombre_area }}</div>
+                            </td>
+                            <td>
+                                <div>{{ t.equipo.marca }}</div>
+                                <small class="text-muted">BN: {{ t.equipo.numero_bien }}</small>
+                            </td>
+                            
+                            <td class="text-center">
+                                {% if t.estado == 'Cerrado' %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success px-2 py-1">
+                                        <i class="bi bi-check-circle-fill"></i> Resuelto
+                                    </span>
+                                {% elif t.comentario_tecnico %}
+                                    <span class="badge bg-info bg-opacity-10 text-info border border-info px-2 py-1">
+                                        <i class="bi bi-gear-fill"></i> En proceso
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger px-2 py-1">
+                                        <i class="bi bi-megaphone-fill"></i> NUEVO
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-center">
+                                {% if t.estado == 'Abierto' %}
+                                    <span class="badge bg-primary rounded-pill px-3 py-2 shadow-sm">{{ t.estado }}</span>
+                                {% elif t.estado == 'En Progreso' %}
+                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2 shadow-sm">{{ t.estado }}</span>
+                                {% else %}
+                                    <span class="badge bg-success rounded-pill px-3 py-2 shadow-sm">{{ t.estado }}</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-center">
+                                <div class="btn-group gap-1">
+                                    <a href="{% url 'atender_ticket' t.id %}" class="btn btn-sm {% if t.estado == 'Cerrado' %}btn-outline-success{% else %}btn-warning shadow-sm fw-bold{% endif %} d-flex align-items-center" style="border-radius: 6px;">
+                                        {% if t.estado == 'Cerrado' %}✅ Informe{% else %}🛠️ Atender{% endif %}
+                                    </a>
+                                    
+                                    <a href="{% url 'historial_equipo' t.equipo.id %}" class="btn btn-sm btn-info text-white shadow-sm d-flex align-items-center" style="border-radius: 6px;" title="Historial de fallas">
+                                        📋 
+                                    </a>
+
+                                    {% if cargo_usuario != 'Funcionario' %}
+                                        <a href="{% url 'eliminar_ticket' t.id %}" class="btn btn-sm btn-outline-danger shadow-sm d-flex align-items-center" style="border-radius: 6px;" onclick="return confirm('¿Eliminar reporte #{{ t.id }}?');">🗑️</a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endif %}
 {% endblock %}

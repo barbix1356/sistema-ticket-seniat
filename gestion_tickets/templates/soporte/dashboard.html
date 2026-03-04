@@ -3,105 +3,108 @@
 {% block content %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-<div class="container-fluid">
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body">
+<div class="container-fluid py-2">
+    <div class="card shadow-sm border-0 mb-4" style="border-radius: 16px; background-color: white;">
+        <div class="card-body p-4">
             <form method="GET" class="row g-3 align-items-end">
                 <div class="col-lg-4">
-                    <h3 class="fw-bold mb-0" style="color: var(--azul-seniat);">📊 Reportes</h3>
-                    <p class="text-muted small mb-0">Rango: {{ fecha_inicio|date:"d/m/Y" }} - {{ hoy|date:"d/m/Y" }}</p>
+                    <h3 class="fw-bold mb-1" style="color: var(--azul-seniat); letter-spacing: -0.5px;">📊 Reportes</h3>
+                    <p class="text-muted small mb-0 fw-bold bg-light d-inline-block px-3 py-1 mt-1" style="border-radius: 6px;">
+                        <i class="bi bi-calendar3"></i> Rango: {{ fecha_inicio|date:"d/m/Y" }} - {{ hoy|date:"d/m/Y" }}
+                    </p>
                 </div>
 
                 <div class="col-md-3">
-                    <label class="form-label small fw-bold">Desde:</label>
-                    <input type="date" name="desde" class="form-control form-control-sm" value="{{ fecha_desde_val }}">
+                    <label class="form-label small fw-bold text-muted mb-1">Desde:</label>
+                    <input type="date" name="desde" class="form-control bg-light border-0" style="border-radius: 8px;" value="{{ fecha_desde_val }}">
                 </div>
 
                 <div class="col-md-3">
-                    <label class="form-label small fw-bold">Hasta:</label>
-                    <input type="date" name="hasta" class="form-control form-control-sm" value="{{ fecha_hasta_val }}">
+                    <label class="form-label small fw-bold text-muted mb-1">Hasta:</label>
+                    <input type="date" name="hasta" class="form-control bg-light border-0" style="border-radius: 8px;" value="{{ fecha_hasta_val }}">
                 </div>
 
                 <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm fw-bold">
-                        🔍 Ver Datos
+                    <button type="submit" class="btn text-white w-100 shadow-sm fw-bold" style="background-color: var(--azul-seniat); border-radius: 8px; padding: 0.5rem;">
+                        <i class="bi bi-funnel-fill"></i> Filtrar
                     </button>
                 </div>
 
-                <div class="col-12 border-top mt-3 pt-2 d-flex gap-2 align-items-center">
-                    <span class="small fw-bold text-muted">Accesos rápidos:</span>
-                    <a href="?rango=semana" class="btn btn-xs {% if rango_sel == 'semana' %}btn-dark{% else %}btn-outline-dark{% endif %} py-0 px-2" style="font-size: 0.75rem;">Semana</a>
-                    <a href="?rango=mes" class="btn btn-xs {% if rango_sel == 'mes' %}btn-dark{% else %}btn-outline-dark{% endif %} py-0 px-2" style="font-size: 0.75rem;">Mes Actual</a>
-                    <a href="?rango=año" class="btn btn-xs {% if rango_sel == 'año' %}btn-dark{% else %}btn-outline-dark{% endif %} py-0 px-2" style="font-size: 0.75rem;">Año Fiscal</a>
-                    <a href="{% url 'dashboard_reportes' %}" class="btn btn-link btn-sm text-decoration-none ms-auto text-secondary">Resetear</a>
+                <div class="col-12 border-top mt-4 pt-3 d-flex flex-wrap gap-2 align-items-center">
+                    <span class="small fw-bold text-muted me-2">Accesos rápidos:</span>
+                    <a href="?rango=semana" class="btn btn-sm {% if rango_sel == 'semana' %}btn-dark{% else %}btn-light border{% endif %} rounded-pill px-3 fw-bold">Esta Semana</a>
+                    <a href="?rango=mes" class="btn btn-sm {% if rango_sel == 'mes' %}btn-dark{% else %}btn-light border{% endif %} rounded-pill px-3 fw-bold">Mes Actual</a>
+                    <a href="?rango=año" class="btn btn-sm {% if rango_sel == 'año' %}btn-dark{% else %}btn-light border{% endif %} rounded-pill px-3 fw-bold">Este Año</a>
+                    <a href="{% url 'dashboard_reportes' %}" class="btn btn-link btn-sm text-decoration-none ms-auto text-muted fw-bold">Limpiar Filtros</a>
                 </div>
             </form>
         </div>
     </div>
 
-    <div class="row mb-4">
-        <div class="col-12 text-end">
-            <a href="{% url 'exportar_excel' %}?desde={{ fecha_desde_val }}&hasta={{ fecha_hasta_val }}&rango={{ rango_sel }}" class="btn btn-sm btn-success px-4 shadow-sm">
-                📗 Exportar Excel 
-            </a>
-            <a href="{% url 'exportar_pdf' %}?desde={{ fecha_desde_val }}&hasta={{ fecha_hasta_val }}&rango={{ rango_sel }}" class="btn btn-sm btn-danger px-4 shadow-sm">
-                📕 Generar PDF 
-            </a>
-        </div>
+    <div class="d-flex justify-content-end mb-4 gap-2">
+        <a href="{% url 'exportar_excel_fallas' %}?desde={{ fecha_desde_val }}&hasta={{ fecha_hasta_val }}&rango={{ rango_sel }}" class="btn btn-success shadow-sm fw-bold rounded-pill px-4">
+            <i class="bi bi-file-earmark-excel-fill"></i> Exportar a Excel
+        </a>
+        <a href="{% url 'exportar_pdf_fallas' %}?desde={{ fecha_desde_val }}&hasta={{ fecha_hasta_val }}&rango={{ rango_sel }}" class="btn btn-danger shadow-sm fw-bold rounded-pill px-4">
+            <i class="bi bi-file-earmark-pdf-fill"></i> Exportar a PDF
+        </a>
     </div>
 
-    <div class="row mb-4 g-4">
-        <div class="col-md-7">
-            <div class="card shadow border-0 h-100">
-                <div class="card-header bg-dark text-white fw-bold">📉 Fallas por Coordinación </div>
-                <div class="card-body">
-                    <canvas id="chartBarra" style="max-height: 350px;"></canvas>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100" style="border-radius: 16px; overflow: hidden;">
+                <div class="card-header bg-white border-bottom pt-4 pb-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-bar-chart-fill text-primary me-2"></i> Fallas por Coordinación</h5>
+                </div>
+                <div class="card-body p-4" style="min-height: 400px; position: relative;">
+                    <canvas id="chartBarras"></canvas>
                 </div>
             </div>
         </div>
-        <div class="col-md-5">
-            <div class="card shadow border-0 h-100">
-                <div class="card-header bg-primary text-white fw-bold">⚠️ Equipos Críticos </div>
-                <div class="card-body">
-                    <canvas id="chartTorta" style="max-height: 350px;"></canvas>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100" style="border-radius: 16px; overflow: hidden;">
+                <div class="card-header bg-white border-bottom pt-4 pb-3">
+                    <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-pie-chart-fill text-danger me-2"></i> Equipos Más Críticos</h5>
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-center p-4">
+                    <div style="width: 100%; max-width: 300px;">
+                        <canvas id="chartTorta"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-
-    <div class="text-center mb-5">
-        <a href="{% url 'inicio' %}" class="btn btn-outline-secondary px-4">🏠 Volver al Inicio</a>
     </div>
 </div>
 
 <script>
-    // 1. Configuración del Gráfico de Barras 
-    const ctxBarra = document.getElementById('chartBarra').getContext('2d');
-    new Chart(ctxBarra, {
+    // Configuración del Gráfico de Barras
+    const ctxBarras = document.getElementById('chartBarras').getContext('2d');
+    new Chart(ctxBarras, {
         type: 'bar',
         data: {
             labels: {{ labels_areas|safe }},
             datasets: [{
                 label: 'Cantidad de Fallas',
                 data: {{ data_areas|safe }},
-                backgroundColor: 'rgba(2, 1, 23, 0.8)',
-                borderColor: '#020117',
+                backgroundColor: 'rgba(10, 88, 202, 0.85)',
+                borderColor: '#0a58ca',
                 borderWidth: 1,
-                borderRadius: 5
+                borderRadius: 6
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-                y: { beginAtZero: true, ticks: { stepSize: 1, color: '#666' }, grid: { drawBorder: false } },
-                x: { ticks: { color: '#666' }, grid: { display: false } }
+                y: { beginAtZero: true, ticks: { stepSize: 1, color: '#6c757d' }, grid: { borderDash: [5, 5] } },
+                x: { ticks: { color: '#6c757d' }, grid: { display: false } }
             },
             plugins: { legend: { display: false } }
         }
     });
 
-    // 2. Configuración del Gráfico de Equipos Críticos
+    // Configuración del Gráfico de Equipos Críticos
     const ctxTorta = document.getElementById('chartTorta').getContext('2d');
     new Chart(ctxTorta, {
         type: 'doughnut',
@@ -109,8 +112,8 @@
             labels: {{ labels_equipos|safe }},
             datasets: [{
                 data: {{ data_equipos|safe }},
-                backgroundColor: ['#d32f2f', '#f57c00', '#fbc02d', '#388e3c', '#0288d1'],
-                borderWidth: 2,
+                backgroundColor: ['#e11d48', '#f59e0b', '#10b981', '#3b82f6', '#6366f1'],
+                borderWidth: 0,
                 hoverOffset: 15
             }]
         },
@@ -118,10 +121,9 @@
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { position: 'bottom', labels: { padding: 20, usePointStyle: true, font: { size: 11 } } },
-                tooltip: { callbacks: { label: function(context) { return ` ${context.label}: ${context.raw} fallas`; } } }
+                legend: { position: 'bottom', labels: { padding: 20, usePointStyle: true } }
             },
-            cutout: '65%'
+            cutout: '70%'
         }
     });
 </script>

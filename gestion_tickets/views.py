@@ -78,18 +78,44 @@ def crear_usuario(request):
 @login_required
 def editar_usuario(request, user_id):
     u = get_object_or_404(User, pk=user_id)
+    cargo_actual = obtener_cargo_seguro(request.user)
+    
+    #  SOLO EDITA FUNCIONARIOS ---
+    if cargo_actual == 'Soporte' and hasattr(u, 'perfilusuario') and u.perfilusuario.cargo != 'Funcionario':
+        messages.error(request, "❌ Acceso denegado: Solo puedes editar cuentas de funcionarios regulares.")
+        return redirect('listar_usuarios')
+
     if request.method == 'POST':
+        cargo_nuevo = request.POST.get('cargo')
+        
+        # SOPORTE NO ASIGNE CARGOS ALTOS ---
+        if cargo_actual == 'Soporte' and cargo_nuevo in ['Administrador', 'Supervisor', 'Soporte']:
+            messages.error(request, "❌ Acceso denegado: No tienes permisos para asignar este rol.")
+            return redirect('listar_usuarios')
+
         u.first_name, u.last_name, u.email = request.POST.get('first_name'), request.POST.get('last_name'), request.POST.get('email')
         u.save()
         p, _ = PerfilUsuario.objects.get_or_create(usuario=u)
-        p.cargo, p.area_id = request.POST.get('cargo'), request.POST.get('area')
+        p.cargo, p.area_id = cargo_nuevo, request.POST.get('area')
         p.save()
-        messages.success(request, "✅ Perfil actualizado."); return redirect('listar_usuarios')
-    return render(request, 'usuarios/editar_usuario.html', {'usuario': u, 'coordinaciones': Area.objects.all()})
+        messages.success(request, "✅ Perfil actualizado.")
+        return redirect('listar_usuarios')
+        
+    return render(request, 'usuarios/editar_usuario.html', {
+        'usuario': u, 
+        'coordinaciones': Area.objects.all(),
+        'cargo_actual': cargo_actual 
+    })
 
 @login_required
 def eliminar_usuario(request, user_id):
     u = get_object_or_404(User, pk=user_id)
+    cargo_actual = obtener_cargo_seguro(request.user)
+    
+    # -Soporte no puede eliminar usuarios
+    if cargo_actual == 'Soporte':
+        messages.error(request, "❌ Acceso denegado: No tienes permisos para eliminar usuarios.")
+        return redirect('listar_usuarios')
     
     if request.user == u: 
         return redirect('listar_usuarios')  
@@ -108,12 +134,21 @@ def eliminar_usuario(request, user_id):
 @login_required
 def cambiar_password_administrador(request, user_id):
     u = get_object_or_404(User, pk=user_id)
+    cargo_actual = obtener_cargo_seguro(request.user)
+    
+    if cargo_actual == 'Soporte':
+        messages.error(request, "❌ Acceso denegado: Solo Supervisores y Administradores pueden resetear contraseñas.")
+        return redirect('listar_usuarios')
+
     if request.method == 'POST':
         form = SetPasswordForm(u, request.POST)
-        if form.is_valid(): form.save(); messages.success(request, "🔑 Clave actualizada."); return redirect('listar_usuarios')
-    else: form = SetPasswordForm(u)
+        if form.is_valid(): 
+            form.save()
+            messages.success(request, "🔑 Clave actualizada.")
+            return redirect('listar_usuarios')
+    else: 
+        form = SetPasswordForm(u)
     return render(request, 'usuarios/cambiar_password_admin.html', {'form': form, 'usuario_objetivo': u})
-
 @login_required
 def cambiar_mi_password(request):
     if request.method == 'POST':
@@ -146,35 +181,48 @@ def mi_perfil(request):
 @login_required
 def lista_tickets(request):
     cargo = obtener_cargo_seguro(request.user)
-    
-    if cargo in ['Soporte', 'Administrador', 'Supervisor'] or request.user.is_superuser:
+    # Por defecto, el técnico verá "mis_tickets"
+    filtro_actual = request.GET.get('filtro', 'mis_tickets') 
+
+    # --- LÓGICA DE PESTAÑAS PARA SOPORTE ---
+    if cargo == 'Soporte':
+        if filtro_actual == 'sin_asignar':
+            # Tickets huérfanos que no están cerrados
+            tickets = Ticket.objects.filter(asignado_a__isnull=True).exclude(estado='Cerrado')
+        elif filtro_actual == 'todos':
+            tickets = Ticket.objects.all()
+        else:
+            # Pestaña por defecto: Mis tickets pendientes
+            tickets = Ticket.objects.filter(asignado_a=request.user).exclude(estado='Cerrado')
+            
+        # Notificaciones
+        tickets_pendientes = Ticket.objects.filter(asignado_a=request.user).exclude(estado='Cerrado').count()
+        if tickets_pendientes > 0 and request.session.get('notificado_soporte') != tickets_pendientes:
+            messages.warning(request, f"🔔 ¡Hola {request.user.first_name}! Tienes {tickets_pendientes} ticket(s) asignado(s) por resolver.")
+            request.session['notificado_soporte'] = tickets_pendientes
+
+    # --- JEFATURA LO VE TODO ---
+    elif cargo in ['Administrador', 'Supervisor'] or request.user.is_superuser:
         tickets = Ticket.objects.all()
-        if cargo == 'Soporte':
-            tickets_pendientes = Ticket.objects.filter(asignado_a=request.user).exclude(estado='Cerrado').count()
-            if tickets_pendientes > 0 and request.session.get('notificado_soporte') != tickets_pendientes:
-                messages.warning(request, f"🔔 ¡Hola {request.user.first_name}! Tienes {tickets_pendientes} ticket(s) asignado(s) por resolver.")
-                request.session['notificado_soporte'] = tickets_pendientes
+        
+    # --- FUNCIONARIOS SOLO VEN LOS SUYOS ---
     else:
         tickets = Ticket.objects.filter(usuario=request.user)
         resueltos = tickets.filter(estado='Cerrado').count()
         if resueltos > 0 and request.session.get('notificado_funcionario') != resueltos:
-            messages.success(request, f"✅ ¡Aviso para {request.user.first_name}! Tienes {resueltos} reporte(s) que ya fueron solucionados y cerrados.")
+            messages.success(request, f"✅ ¡Aviso para {request.user.first_name}! Tienes {resueltos} reporte(s) solucionado(s) y cerrado(s).")
             request.session['notificado_funcionario'] = resueltos
 
+    # --- FILTROS DE BÚSQUEDA ---
     area_id = request.GET.get('area')
     prio_id = request.GET.get('prioridad')
     est_id = request.GET.get('estado')
     fecha_desde = request.GET.get('desde')
     fecha_hasta = request.GET.get('hasta')
-    mis_tickets = request.GET.get('mis_tickets') 
 
     if area_id: tickets = tickets.filter(area_id=area_id)
     if prio_id: tickets = tickets.filter(prioridad=prio_id) 
     if est_id: tickets = tickets.filter(estado=est_id) 
- 
-    if mis_tickets == '1':
-        if cargo in ['Soporte', 'Administrador', 'Supervisor']:
-            tickets = tickets.filter(asignado_a=request.user)
 
     if fecha_desde and fecha_hasta:
         try:
@@ -194,6 +242,7 @@ def lista_tickets(request):
         'est_sel': est_id,
         'fecha_desde_val': fecha_desde,
         'fecha_hasta_val': fecha_hasta,
+        'filtro_actual': filtro_actual  # Enviamos la pestaña actual a la plantilla
     })
 
 @login_required
@@ -319,15 +368,34 @@ def inicio(request):
 @login_required
 def listar_equipos(request):
     equipos = Equipo.objects.all().order_by('-id')
-    q = request.GET.get('q', '')
-    tipo_sel = request.GET.get('tipo', '')
+    
+    q = request.GET.get('q', '').strip()
+    tipo_sel = request.GET.get('tipo', '').strip()
+
+    if q == 'None': q = ''
+    if tipo_sel == 'None': tipo_sel = ''
+
 
     if q:
-        equipos = equipos.filter(Q(numero_bien__icontains=q) | Q(marca__icontains=q))
+        if q.isdigit():
+    
+            equipos = equipos.filter(
+                Q(numero_bien__icontains=q) | 
+                Q(marca__icontains=q) |
+                Q(modelo__icontains=q)
+            )
+        else:
+       
+            equipos = equipos.filter(
+                Q(marca__icontains=q) | 
+                Q(modelo__icontains=q)
+            )
+
+    # --- FILTRO POR TIPO DE EQUIPO ---
     if tipo_sel:
         equipos = equipos.filter(tipo_equipo=tipo_sel)
 
-    tipos_disponibles = Equipo.objects.values_list('tipo_equipo', flat=True).distinct().exclude(tipo_equipo__isnull=True).exclude(tipo_equipo__exact='')
+    tipos_disponibles = Equipo.objects.exclude(tipo_equipo__isnull=True).exclude(tipo_equipo__exact='').values_list('tipo_equipo', flat=True).distinct()
 
     return render(request, 'equipos/lista_equipos.html', {
         'equipos': equipos,
@@ -335,7 +403,6 @@ def listar_equipos(request):
         'tipo_sel': tipo_sel,
         'tipos': tipos_disponibles
     })
-
 @login_required
 def crear_equipo(request):
     if request.method == 'POST':
@@ -472,51 +539,62 @@ def exportar_excel_fallas(request):
     rango = request.GET.get('rango', 'mes')
     hoy = timezone.now()
 
+
+    if fecha_desde in ['None', '']: fecha_desde = None
+    if fecha_hasta in ['None', '']: fecha_hasta = None
+
     if fecha_desde and fecha_hasta:
-        try:
-            inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
-            fin = timezone.make_aware(datetime.strptime(fecha_hasta, '%Y-%m-%d')).replace(hour=23, minute=59, second=59)
-            etiqueta = "Personalizado"
-        except ValueError:
-            inicio = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-            fin = hoy
-            etiqueta = "Mes"
+        inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
+        fin = timezone.make_aware(datetime.strptime(fecha_hasta, '%Y-%m-%d')).replace(hour=23, minute=59, second=59)
     else:
         fin = hoy
         if rango == 'semana':
             inicio = hoy - timedelta(days=7)
-            etiqueta = "Semana"
         elif rango == 'año':
-            inicio = hoy.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
-            etiqueta = "Anio"
-        else:
-            inicio = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-            etiqueta = "Mes"
+            inicio = hoy.replace(month=1, day=1, hour=0, minute=0)
+        else: 
+            inicio = hoy.replace(day=1, hour=0, minute=0)
+
+
+    tickets = Ticket.objects.filter(
+        fecha_creacion__range=(inicio, fin),
+        estado='Cerrado'
+    ).order_by('-fecha_actualizacion')
 
     wb = Workbook()
     ws = wb.active
-    ws.title = f"Reporte {etiqueta}"
-    
-    ws.append(['ID Ticket', 'Fecha', 'Funcionario', 'Coordinación', 'Equipo', 'Falla', 'Estado'])
-    
-    tickets = Ticket.objects.filter(fecha_creacion__range=(inicio, fin)).order_by('-fecha_creacion')
-    
-    for t in tickets:
-        ws.append([
-            t.id, 
-            t.fecha_creacion.strftime('%d/%m/%Y'),
-            t.usuario.get_full_name() or t.usuario.username,
-            t.area.nombre_area if t.area else "N/A", 
-            f"{t.equipo.marca} ({t.equipo.numero_bien})", 
-            t.descripcion_incidente, 
-            t.estado
-        ])
+    ws.title = "Casos Resueltos"
 
-    out = io.BytesIO()
-    wb.save(out)
-    res = HttpResponse(out.getvalue(), content_type="application/ms-excel")
-    res['Content-Disposition'] = f'attachment; filename=reporte_seniat_{etiqueta}_{hoy.strftime("%Y%m%d")}.xlsx'
-    return res
+    # Encabezados del Excel
+    headers = ['ID', 'Fecha Reporte', 'Fecha Cierre', 'Funcionario', 'Coordinación', 'Equipo Afectado', 'N° Bien', 'Diagnóstico / Solución', 'Técnico']
+    for col_num, header in enumerate(headers, 1):
+        ws.cell(row=1, column=col_num, value=header)
+
+   
+    row_num = 2
+    for t in tickets:
+        fecha_rep = t.fecha_creacion.strftime("%d/%m/%Y") if t.fecha_creacion else "N/A"
+        fecha_cierre = t.fecha_actualizacion.strftime("%d/%m/%Y") if t.fecha_actualizacion else "N/A"
+        funcionario = t.usuario.get_full_name() or t.usuario.username
+        tecnico = t.asignado_a.get_full_name() if t.asignado_a else "N/A"
+        
+        ws.cell(row=row_num, column=1, value=t.id)
+        ws.cell(row=row_num, column=2, value=fecha_rep)
+        ws.cell(row=row_num, column=3, value=fecha_cierre)
+        ws.cell(row=row_num, column=4, value=funcionario)
+        ws.cell(row=row_num, column=5, value=t.area.nombre_area)
+        ws.cell(row=row_num, column=6, value=t.equipo.marca)
+        ws.cell(row=row_num, column=7, value=t.equipo.numero_bien)
+        ws.cell(row=row_num, column=8, value=t.comentario_tecnico or "Sin informe detallado")
+        ws.cell(row=row_num, column=9, value=tecnico)
+        
+        row_num += 1  # ¡Súper importante! Avanza a la siguiente fila para no sobrescribir
+
+    response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = f'attachment; filename=Tickets_Resueltos_{inicio.strftime("%d%m%Y")}.xlsx'
+    wb.save(response)
+    return response
+
 
 @login_required
 def exportar_pdf_fallas(request):
@@ -528,91 +606,86 @@ def exportar_pdf_fallas(request):
     rango = request.GET.get('rango', 'mes')
     hoy = timezone.now()
 
+
+    if fecha_desde in ['None', '']: fecha_desde = None
+    if fecha_hasta in ['None', '']: fecha_hasta = None
+
     if fecha_desde and fecha_hasta:
-        try:
-            inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
-            fin = timezone.make_aware(datetime.strptime(fecha_hasta, '%Y-%m-%d')).replace(hour=23, minute=59, second=59)
-            etiqueta = f"Del {inicio.strftime('%d/%m/%Y')} al {fin.strftime('%d/%m/%Y')}"
-            nombre_archivo = "Personalizado"
-        except ValueError:
-            inicio = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-            fin = hoy
-            etiqueta = "Mes Actual"
-            nombre_archivo = "Mes"
+        inicio = timezone.make_aware(datetime.strptime(fecha_desde, '%Y-%m-%d'))
+        fin = timezone.make_aware(datetime.strptime(fecha_hasta, '%Y-%m-%d')).replace(hour=23, minute=59, second=59)
+        etiqueta_periodo = f"Del {inicio.strftime('%d/%m/%Y')} al {fin.strftime('%d/%m/%Y')}"
     else:
         fin = hoy
         if rango == 'semana':
             inicio = hoy - timedelta(days=7)
-            etiqueta = "Última Semana"
-            nombre_archivo = "Semana"
+            etiqueta_periodo = "Últimos 7 días"
         elif rango == 'año':
-            inicio = hoy.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
-            etiqueta = f"Año Fiscal {hoy.year}"
-            nombre_archivo = "Anio"
-        else:
-            inicio = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-            etiqueta = "Mes Actual"
-            nombre_archivo = "Mes"
+            inicio = hoy.replace(month=1, day=1, hour=0, minute=0)
+            etiqueta_periodo = f"Año Fiscal {hoy.year}"
+        else: 
+            inicio = hoy.replace(day=1, hour=0, minute=0)
+            etiqueta_periodo = f"Mes de {hoy.strftime('%B %Y')}"
 
-    tickets = Ticket.objects.filter(fecha_creacion__range=(inicio, fin)).order_by('-fecha_creacion')
+
+    tickets = Ticket.objects.filter(
+        fecha_creacion__range=(inicio, fin),
+        estado='Cerrado'
+    ).order_by('-fecha_actualizacion')
 
     response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = f'attachment; filename="reporte_seniat_{nombre_archivo}_{hoy.strftime("%Y%m%d")}.pdf"'
+    response['Content-Disposition'] = f'attachment; filename=Reporte_Fallas_{inicio.strftime("%d%m%Y")}.pdf'
 
     p = canvas.Canvas(response, pagesize=letter)
     width, height = letter
-
+    
+    # Diseño corporativo PDF
+    p.setFont("Helvetica-Bold", 14)
     p.setFillColor(colors.HexColor("#020117"))
-    p.rect(0, height - 1*inch, width, 1*inch, fill=1)
+    p.drawString(0.5*inch, height - 1*inch, "Sistema de Gestión Técnica (SIGETI) - SENIAT")
     
-    p.setFillColor(colors.white)
-    p.setFont("Helvetica-Bold", 16)
-    p.drawString(0.5*inch, height - 0.65*inch, "SISTEMA DE GESTIÓN DE TICKETS - SENIAT")
-    
+    p.setFont("Helvetica-Bold", 11)
     p.setFillColor(colors.black)
-    p.setFont("Helvetica-Bold", 12)
-    p.drawString(0.5*inch, height - 1.3*inch, "REPORTE DE INCIDENCIAS")
+    p.drawString(0.5*inch, height - 1.3*inch, "Reporte de Casos Técnicos Resueltos")
     
-    p.setFont("Helvetica", 10)
-    p.drawString(0.5*inch, height - 1.55*inch, f"Periodo: {etiqueta}")
-    p.drawString(0.5*inch, height - 1.75*inch, f"Generado por: {request.user.get_full_name() or request.user.username}")
+    p.setFont("Helvetica", 9)
+    p.drawString(0.5*inch, height - 1.55*inch, f"Periodo: {etiqueta_periodo}")
+    p.drawString(0.5*inch, height - 1.7*inch, f"Generado por: {request.user.get_full_name() or request.user.username}")
 
-    y = height - 2.2*inch
-    p.setFont("Helvetica-Bold", 9)
-    p.setFillColor(colors.HexColor("#f0f0f0"))
-    p.rect(0.4*inch, y - 5, 7.2*inch, 20, fill=1)
+    # Tabla Header
+    y = height - 2.1*inch
+    p.setFont("Helvetica-Bold", 8)
+    p.setFillColor(colors.HexColor("#f4f6f8"))
+    p.rect(0.4*inch, y - 5, 7.2*inch, 18, fill=1)
     
     p.setFillColor(colors.black)
     p.drawString(0.5*inch, y, "ID")
-    p.drawString(1.0*inch, y, "FECHA")
-    p.drawString(1.8*inch, y, "COORDINACIÓN")
-    p.drawString(3.8*inch, y, "EQUIPO / BIEN")
-    p.drawString(6.5*inch, y, "ESTADO")
+    p.drawString(0.9*inch, y, "FECHA CIERRE")
+    p.drawString(1.9*inch, y, "COORDINACIÓN")
+    p.drawString(3.6*inch, y, "EQUIPO (BIEN NAT.)")
+    p.drawString(6.2*inch, y, "TÉCNICO")
     
     y -= 25
     p.setFont("Helvetica", 8)
     
     for t in tickets:
-        if y < 1*inch:
+        # Paginación automática si la lista es muy larga
+        if y < 1*inch: 
             p.showPage()
             y = height - 1*inch
             p.setFont("Helvetica", 8)
 
-        p.drawString(0.5*inch, y, str(t.id))
-        p.drawString(1.0*inch, y, t.fecha_creacion.strftime('%d/%m/%Y'))
-        p.drawString(1.8*inch, y, (t.area.nombre_area[:35] if t.area else "N/A"))
-        p.drawString(3.8*inch, y, f"{t.equipo.marca} ({t.equipo.numero_bien})")
-        
-        if t.estado == 'Cerrado': p.setFillColor(colors.darkgreen)
-        else: p.setFillColor(colors.red)
-            
-        p.drawString(6.5*inch, y, t.estado.upper())
-        p.setFillColor(colors.black)
-        
-        p.setStrokeColor(colors.lightgrey)
-        p.line(0.4*inch, y - 5, 7.6*inch, y - 5)
-        y -= 20
+        fecha_cierre = t.fecha_actualizacion.strftime("%d/%m/%Y") if t.fecha_actualizacion else "N/A"
+        coordinacion = str(t.area.nombre_area)[:25] + "..." if len(str(t.area.nombre_area)) > 25 else str(t.area.nombre_area)
+        equipo_info = f"{t.equipo.marca} ({t.equipo.numero_bien})"
+        tecnico = t.asignado_a.first_name if t.asignado_a else "N/A"
 
-    p.showPage()
+        p.drawString(0.5*inch, y, f"#{t.id}")
+        p.drawString(0.9*inch, y, fecha_cierre)
+        p.drawString(1.9*inch, y, coordinacion)
+        p.drawString(3.6*inch, y, str(equipo_info)[:40])
+        p.drawString(6.2*inch, y, tecnico)
+        
+        y -= 20 
+
     p.save()
     return response

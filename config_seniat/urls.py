@@ -32,11 +32,11 @@ urlpatterns = [
     path('equipos/eliminar/<int:equipo_id>/', views.eliminar_equipo, name='eliminar_equipo'),
     path('equipos/historial/<int:equipo_id>/', views.historial_equipo, name='historial_equipo'),
     
-  # ---  REPORTES ---
+ # ---  REPORTES ---
     path('reportes/', views.dashboard_reportes, name='dashboard_reportes'),
     path('reportes/equipos-con-falla/', views.equipos_con_falla, name='equipos_con_falla'),
-    path('reportes/exportar/pdf/', views.exportar_pdf_fallas, name='exportar_pdf'),
-    path('reportes/exportar/excel/', views.exportar_excel_fallas, name='exportar_excel'),
+    path('reportes/exportar/excel/', views.exportar_excel_fallas, name='exportar_excel_fallas'),
+    path('reportes/exportar/pdf/', views.exportar_pdf_fallas, name='exportar_pdf_fallas'),
 
     # ---  OTROS ---
     path('ajax/obtener-area/', views.obtener_area_usuario, name='obtener_area_usuario'),

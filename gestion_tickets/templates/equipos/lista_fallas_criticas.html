@@ -1,96 +1,100 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container-fluid">
+<div class="container-fluid py-2">
     
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body">
+    <div class="card shadow-sm border-0 mb-4" style="border-radius: 16px; background-color: white;">
+        <div class="card-body p-4">
             <form method="GET" class="row g-3 align-items-end">
                 <div class="col-lg-4">
-                    <h3 class="fw-bold mb-0" style="color: var(--azul-seniat);">🛠️ Falla de equipos </h3>
-                    <p class="text-muted small mb-0">Rango: {{ fecha_inicio|date:"d/m/Y" }} - {{ hoy|date:"d/m/Y" }}</p>
+                    <h3 class="fw-bold mb-1" style="color: var(--azul-seniat); letter-spacing: -0.5px;">🛠️ Auditoría de Fallas</h3>
+                    <p class="text-muted small mb-0 fw-bold bg-light d-inline-block px-3 py-1" style="border-radius: 6px;">
+                        <i class="bi bi-calendar3"></i> Rango: {{ fecha_inicio|date:"d/m/Y" }} - {{ hoy|date:"d/m/Y" }}
+                    </p>
                 </div>
 
                 <div class="col-md-3">
-                    <label class="form-label small fw-bold">Desde:</label>
-                    <input type="date" name="desde" class="form-control form-control-sm" value="{{ fecha_desde_val }}">
+                    <label class="form-label small fw-bold text-muted mb-1">Desde:</label>
+                    <input type="date" name="desde" class="form-control bg-light border-0" style="border-radius: 8px;" value="{{ fecha_desde_val }}">
                 </div>
 
                 <div class="col-md-3">
-                    <label class="form-label small fw-bold">Hasta:</label>
-                    <input type="date" name="hasta" class="form-control form-control-sm" value="{{ fecha_hasta_val }}">
+                    <label class="form-label small fw-bold text-muted mb-1">Hasta:</label>
+                    <input type="date" name="hasta" class="form-control bg-light border-0" style="border-radius: 8px;" value="{{ fecha_hasta_val }}">
                 </div>
 
                 <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm">
-                        🔍 Filtrar Fecha
+                    <button type="submit" class="btn text-white fw-bold w-100 shadow-sm" style="background-color: var(--azul-seniat); border-radius: 8px;">
+                        <i class="bi bi-funnel-fill"></i> Filtrar
                     </button>
                 </div>
 
-                <div class="col-12 border-top mt-3 pt-2 d-flex gap-2 align-items-center">
-                    <span class="small fw-bold text-muted">Ver rápido:</span>
-                    <a href="?rango=semana" class="btn btn-xs {% if rango == 'semana' %}btn-dark{% else %}btn-outline-dark{% endif %} py-0 px-2" style="font-size: 0.75rem;">Esta Semana</a>
-                    <a href="?rango=mes" class="btn btn-xs {% if rango == 'mes' %}btn-dark{% else %}btn-outline-dark{% endif %} py-0 px-2" style="font-size: 0.75rem;">Mes Actual</a>
-                    <a href="?rango=año" class="btn btn-xs {% if rango == 'año' %}btn-dark{% else %}btn-outline-dark{% endif %} py-0 px-2" style="font-size: 0.75rem;">Año</a>
+                <div class="col-12 border-top mt-4 pt-3 d-flex flex-wrap gap-2 align-items-center">
+                    <span class="small fw-bold text-muted me-2">Accesos rápidos:</span>
+                    <a href="?rango=semana" class="btn btn-sm {% if rango == 'semana' %}btn-dark{% else %}btn-light border{% endif %} rounded-pill px-3 fw-bold">Esta Semana</a>
+                    <a href="?rango=mes" class="btn btn-sm {% if rango == 'mes' %}btn-dark{% else %}btn-light border{% endif %} rounded-pill px-3 fw-bold">Mes Actual</a>
+                    <a href="?rango=año" class="btn btn-sm {% if rango == 'año' %}btn-dark{% else %}btn-light border{% endif %} rounded-pill px-3 fw-bold">Este Año</a>
                     
-                    <a href="{% url 'equipos_con_falla' %}" class="btn btn-link btn-sm text-decoration-none ms-auto text-secondary">Limpiar Filtros</a>
+                    <a href="{% url 'equipos_con_falla' %}" class="btn btn-link btn-sm text-decoration-none ms-auto text-muted fw-bold">Limpiar Filtros</a>
                 </div>
             </form>
         </div>
     </div>
 
-    <div class="card shadow border-0 overflow-hidden">
-        <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center py-3">
-            <span class="fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i> Equipos con Incidencias</span>
-            <span class="badge bg-white text-danger fw-bold">{{ equipos.count }} Equipos Detectados</span>
+    <div class="card shadow-sm border-0" style="border-radius: 16px; overflow: hidden;">
+        <div class="card-header border-bottom-0 py-3" style="background-color: #fff1f2;">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-danger fs-5"><i class="bi bi-exclamation-triangle-fill me-2"></i> Equipos con Incidencias</span>
+                <span class="badge bg-danger rounded-pill px-3 py-2 shadow-sm">{{ equipos.count }} Detectados</span>
+            </div>
         </div>
         
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light text-uppercase" style="font-size: 0.8rem;">
-                    <tr>
-                        <th class="ps-4">Código de Bien</th>
-                        <th>Descripción del Activo</th>
-                        <th>Categoría</th>
-                        <th class="text-center">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for e in equipos %}
-                    <tr>
-                        <td class="ps-4 fw-bold text-primary">{{ e.numero_bien }}</td>
-                        <td>
-                            <div class="fw-bold">{{ e.marca }}</div>
-                            <div class="text-muted small">{{ e.modelo|default:"N/A" }}</div>
-                        </td>
-                        <td>
-                            <span class="badge bg-secondary-subtle text-secondary border">
-                                {{ e.tipo_equipo }}
-                            </span>
-                        </td>
-                        <td class="text-center">
-                            <a href="{% url 'historial_equipo' e.id %}" class="btn btn-sm btn-info text-white px-3 shadow-sm">
-                                📋 Ver Historial
-                            </a>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="4" class="text-center py-5">
-                            <i class="bi bi-shield-check text-success display-4 d-block mb-2"></i>
-                            <p class="text-muted">No se registraron fallas en el periodo seleccionado.</p>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead style="background-color: white; color: #495057;">
+                        <tr>
+                            <th class="ps-4 py-3 border-0">N° de Bien</th>
+                            <th class="py-3 border-0">Equipo Afectado</th>
+                            <th class="py-3 border-0">Categoría</th>
+                            <th class="text-center py-3 border-0 pe-4">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for e in equipos %}
+                        <tr>
+                            <td class="ps-4 fw-bold" style="color: var(--azul-seniat);">{{ e.numero_bien }}</td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ e.marca }}</div>
+                                <div class="text-muted small">{{ e.modelo|default:"Modelo no registrado" }}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary px-2 py-1">
+                                    {{ e.tipo_equipo|upper }}
+                                </span>
+                            </td>
+                            <td class="text-center pe-4">
+                                <a href="{% url 'historial_equipo' e.id %}" class="btn btn-sm btn-info text-white px-3 shadow-sm fw-bold" style="border-radius: 8px;">
+                                    <i class="bi bi-clipboard2-data"></i> Ver Historial
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5">
+                                <div class="display-1 text-success opacity-25 mb-3"><i class="bi bi-shield-check"></i></div>
+                                <h5 class="fw-bold text-dark">Todo en orden</h5>
+                                <p class="text-muted">No se registraron fallas críticas en este periodo.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
-    <div class="mt-4 text-end">
-        <a href="{% url 'dashboard_reportes' %}" class="btn btn-link text-decoration-none text-muted">
-            ⬅️ Volver a los Gráficos
-        </a>
+
     </div>
 </div>
 {% endblock %}

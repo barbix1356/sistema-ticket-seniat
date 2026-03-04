@@ -2,72 +2,84 @@
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="fw-bold" style="color: var(--azul-seniat);">💻 Inventario de Equipos</h2>
-    <a href="{% url 'crear_equipo' %}" class="btn btn-success shadow-sm">➕ Registrar Equipo</a>
-</div> <div class="card shadow-sm border-0 mb-4" style="background-color: #f8f9fa; border-left: 5px solid var(--azul-seniat) !important;">
-    <div class="card-body p-3">
-        <form method="get" class="row g-2 align-items-end">
+    <h2 class="fw-bold" style="color: var(--azul-seniat); letter-spacing: -0.5px;">💻 Equipos</h2>
+    <a href="{% url 'crear_equipo' %}" class="btn btn-success shadow-sm rounded-pill px-4 fw-bold">
+        <i class="bi bi-plus-lg me-1"></i> Registrar Equipo
+    </a>
+</div> 
+
+<div class="card shadow-sm border-0 mb-4" style="background-color: #ffffff; border-radius: 12px;">
+    <div class="card-body p-4">
+    <form method="get" action="{% url 'listar_equipos' %}" class="row g-3 align-items-end">
             
             <div class="col-md-5">
                 <label class="form-label small fw-bold text-muted mb-1">Buscar por N° Bien o Marca:</label>
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                    <input type="text" name="q" class="form-control" value="{{ q }}" placeholder="Ej: 123456 o Samsung">
+                <div class="input-group shadow-sm" style="border-radius: 8px; overflow: hidden;">
+                    <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control border-start-0 bg-light" value="{% if q and q != 'None' %}{{ q }}{% endif %}" placeholder="Ej: 123456 o Samsung">
                 </div>
             </div>
             
             <div class="col-md-4">
                 <label class="form-label small fw-bold text-muted mb-1">Filtrar por Tipo:</label>
-                <select name="tipo" class="form-select form-select-sm">
-                    <option value="">Todos los equipos</option>
+                <select name="tipo" class="form-select bg-light shadow-sm" style="border-radius: 8px;">
+                    <option value="">Todos los tipos</option>
                     {% for t in tipos %}
-                        <option value="{{ t }}" {% if tipo_sel == t %}selected{% endif %}>{{ t|title }}</option>
+                        <option value="{{ t }}" {% if tipo_sel == t %}selected{% endif %}>{{ t|upper }}</option>
                     {% endfor %}
                 </select>
             </div>
-
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold shadow-sm">Buscar</button>
-                <a href="{% url 'listar_equipos' %}" class="btn btn-outline-secondary btn-sm shadow-sm">Limpiar</a>
-            </div>
             
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn text-white w-100 fw-bold shadow-sm" style="background-color: var(--azul-seniat); border-radius: 8px;">Filtrar</button>
+                <a href="{% url 'listar_equipos' %}" class="btn btn-light fw-bold border" style="border-radius: 8px;">Limpiar</a>
+            </div>
         </form>
     </div>
 </div>
 
-<div class="card shadow-sm border-0">
+<div class="card shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover mb-0 align-middle">
-                <thead class="table-dark" style="background-color: var(--azul-seniat);">
+                <thead style="background-color: #f4f6f8; color: #495057;">
                     <tr>
-                        <th class="ps-4 py-3">N° Bien Nacional</th>
-                        <th>Tipo</th>
-                        <th>Marca / Modelo</th>
-                        <th>Sistema Op.</th>
-                        <th class="text-end pe-4">Acciones</th>
+                        <th class="ps-4 py-3 border-0">N° Bien Nacional</th>
+                        <th class="py-3 border-0">Tipo</th>
+                        <th class="py-3 border-0">Marca / Modelo</th>
+                        <th class="py-3 border-0">Sistema Op.</th>
+                        <th class="text-end pe-4 py-3 border-0">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for e in equipos %}
                     <tr>
-                        <td class="ps-4 fw-bold text-primary">{{ e.numero_bien }}</td>
-                        <td><span class="badge bg-secondary opacity-75">{{ e.tipo_equipo|upper }}</span></td>
-                        <td>{{ e.marca }} <span class="text-muted">{{ e.modelo }}</span></td>
-                        <td>{{ e.sistema_operativo|default:"N/A" }}</td>
+                        <td class="ps-4 fw-bold" style="color: var(--azul-seniat);">{{ e.numero_bien }}</td>
+                        <td><span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary px-2 py-1">{{ e.tipo_equipo|upper }}</span></td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ e.marca }}</div>
+                            <div class="small text-muted">{{ e.modelo|default:"N/A" }}</div>
+                        </td>
+                        <td class="text-muted">{{ e.sistema_operativo|default:"N/A" }}</td>
                         <td class="text-end pe-4">
                             <div class="btn-group gap-1">
-                                <a href="{% url 'editar_equipo' e.id %}" class="btn btn-sm btn-outline-warning shadow-sm" title="Editar">✏️</a>
-                                <a href="{% url 'eliminar_equipo' e.id %}" class="btn btn-sm btn-outline-danger shadow-sm" title="Eliminar">🗑️</a>
+                                <a href="{% url 'editar_equipo' e.id %}" class="btn btn-sm btn-light border shadow-sm d-flex align-items-center fw-bold text-muted" style="border-radius: 6px;" title="Editar">✏️ Editar</a>
+                                <a href="{% url 'eliminar_equipo' e.id %}" class="btn btn-sm btn-outline-danger shadow-sm d-flex align-items-center" style="border-radius: 6px;" title="Eliminar">🗑️</a>
                             </div>
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="5" class="text-center py-5 text-muted">No se encontraron equipos con esos filtros.</td></tr>
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <div class="display-1 opacity-25 mb-3">🖥️</div>
+                            <h5 class="fw-bold text-dark">No hay equipos</h5>
+                            <p>No se encontraron registros con esos filtros.</p>
+                        </td>
+                    </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
 </div>
-{% endblock %}
+{% endblock %}b

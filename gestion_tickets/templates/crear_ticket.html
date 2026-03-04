@@ -66,7 +66,7 @@
                                 {% if form.equipo.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
                             </label>
                             {{ form.equipo }}
-                            <div class="form-text text-muted">Puede buscar el equipo por su **Marca** o por su **Número de Bien Nacional**.</div>
+                            <div class="form-text text-muted">Puede buscar el equipo por su Marca o por su Número de Bien Nacional.</div>
                         </div>
 
                         <div class="col-12 mb-4">
@@ -83,7 +83,7 @@
                             <i class="bi bi-arrow-left"></i> Volver
                         </a>
                         <button type="submit" class="btn text-white btn-lg px-5 shadow-sm" style="background-color: var(--azul-seniat);">
-                            Enviar Reporte 🚀
+                            Enviar Reporte 
                         </button>
                     </div>
                 </form>
@@ -115,7 +115,7 @@
             allowClear: true
         });
 
-        // Lógica AJAX: Cuando elijo un usuario, busco su coordinación automáticamente
+        // Busqueda de coordinación 
         $('#id_usuario').on('change', function() {
             var userId = $(this).val();
             if (userId) {

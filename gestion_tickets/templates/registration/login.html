@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,63 +8,157 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         :root {
-            --azul-seniat: #003366;
-            --gris-fondo: #f4f6f6;
+            --azul-seniat: #020117;
+            --azul-claro: #0a58ca;
+            --gris-fondo: #f0f2f5;
         }
 
         body {
             background-color: var(--gris-fondo);
-            height: 100vh;
+            min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
         }
 
-        .login-card {
+        /* Contenedor Principal (La Tarjeta Dividida) */
+        .login-wrapper {
             width: 100%;
-            max-width: 400px;
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 1000px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            min-height: 600px;
         }
 
-        .login-header {
-            background-color: var(--azul-seniat);
+        /* Lado Izquierdo: Branding y Mensaje */
+        .login-sidebar {
+            background: linear-gradient(135deg, var(--azul-seniat) 0%, var(--azul-claro) 100%);
             color: white;
-            padding: 30px;
-            text-align: center;
-            border-radius: 15px 15px 0 0;
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 50%;
+            position: relative;
         }
 
-        .btn-login {
-            background-color: var(--azul-seniat);
-            color: white;
-            font-weight: bold;
-            padding: 12px;
+        /* Efecto de fondo (Olas/Brillo sutil) en el lado azul */
+        .login-sidebar::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><path fill="rgba(255,255,255,0.05)" d="M44.7,-76.4C58.8,-69.2,71.8,-59.1,79.6,-45.8C87.4,-32.5,90,-16.3,89.1,-0.5C88.1,15.3,83.5,30.6,75.2,43.6C66.9,56.6,54.8,67.3,40.9,74.3C27,81.3,13.5,84.6,-0.4,85.2C-14.3,85.8,-28.6,83.7,-42.2,76.8C-55.8,69.9,-68.6,58.2,-77.3,44.1C-86,30,-90.6,15,-91.1,-0.3C-91.7,-15.6,-88.2,-31.2,-79.8,-44.6C-71.4,-58,-58.1,-69.2,-43.8,-76.3C-29.5,-83.4,-14.8,-86.4,0.6,-87.4C16,-88.4,30.6,-83.6,44.7,-76.4Z" transform="translate(100 100)" /></svg>') no-repeat center center;
+            background-size: 150%;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .login-sidebar-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Lado Derecho: Formulario */
+        .login-form-area {
+            padding: 4rem;
+            width: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background-color: white;
+        }
+
+        /* Estilos de los Inputs */
+        .form-control {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 12px 15px;
+            font-size: 0.95rem;
             transition: all 0.3s;
+        }
+        
+        .form-control:focus {
+            background-color: white;
+            border-color: var(--azul-claro);
+            box-shadow: 0 0 0 4px rgba(10, 88, 202, 0.1);
+        }
+
+        /* Botón de Login */
+        .btn-login {
+            background-color: var(--azul-claro);
+            color: white;
+            font-weight: 600;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            transition: all 0.3s;
+            margin-top: 1rem;
         }
 
         .btn-login:hover {
-            background-color: #002244;
-            color: white;
+            background-color: var(--azul-seniat);
             transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(10, 88, 202, 0.3);
+        }
+
+        /* Responsividad para Móviles */
+        @media (max-width: 768px) {
+            .login-wrapper {
+                flex-direction: column;
+            }
+            .login-sidebar {
+                display: none;
+            }
+            .login-form-area {
+                width: 100%;
+                padding: 2.5rem;
+            }
         }
     </style>
 </head>
 <body>
 
-<div class="login-card card shadow-lg">
-    <div class="login-header">
-        <h2 class="h4 mb-0">🏛️ SENIAT</h2>
-        <small>Gestión de Soporte Técnico</small>
-    </div>
+<div class="login-wrapper">
     
-    <div class="card-body p-4 bg-white">
-        <p class="text-center text-muted small mb-4">Inicie sesión para acceder al panel de tickets</p>
+    <div class="login-sidebar">
+        <div class="login-sidebar-content">
+            <img src="{% static 'img/logo_seniat.png' %}" alt="Logo SENIAT" style="height: 45px; filter: brightness(0) invert(1);" class="mb-5">
+        </div>
+        
+        <div class="login-sidebar-content mb-5">
+            <h1 class="fw-bold display-5 mb-3">¡Hola,<br>bienvenido!</h1>
+            <p class="fs-6 opacity-75 pe-4" style="line-height: 1.6;">
+                Plataforma  para el reporte y gestión de incidencias técnicas en los equipos nacionales de la región.
+            </p>
+        </div>
+        
+        <div class="login-sidebar-content">
+            <span class="badge bg-white text-dark rounded-pill px-4 py-2 fw-bold shadow-sm">
+                Coordinacion de IT - Maturín
+            </span>
+        </div>
+    </div>
+
+    <div class="login-form-area">
+        
+        <div class="text-center d-md-none mb-4">
+            <img src="{% static 'img/logo_seniat.png' %}" alt="SENIAT" height="40">
+        </div>
+
+        <div class="mb-5">
+            <h3 class="fw-bold text-dark mb-1">Acceso al Sistema</h3>
+            <p class="text-muted small">Por favor, ingrese sus credenciales para continuar.</p>
+        </div>
         
         {% if form.errors %}
-            <div class="alert alert-danger small py-2 text-center fw-bold">
+            <div class="alert alert-danger small py-2 fw-bold" style="border-radius: 8px; background-color: #fde8e8; border: none; color: #c81e1e;">
                 ⚠️ Usuario o contraseña incorrectos.
             </div>
         {% endif %}
@@ -71,33 +166,36 @@
         <form method="post">
             {% csrf_token %}
             
-            <div class="mb-3">
-                <label for="id_username" class="form-label fw-bold small">Nombre de Usuario</label>
-                <input type="text" name="username" id="id_username" class="form-control" placeholder="Ej: usuario_seniat" required autofocus>
+            <div class="mb-4">
+                <label for="id_username" class="form-label fw-bold text-muted small ms-1 mb-1">Nombre de Usuario</label>
+                <input type="text" name="username" id="id_username" class="form-control" placeholder="Ej: joseseniat" required autofocus>
             </div>
             
             <div class="mb-3">
-                <label for="id_password" class="form-label fw-bold small">Contraseña</label>
+                <label for="id_password" class="form-label fw-bold text-muted small ms-1 mb-1">Contraseña</label>
                 <input type="password" name="password" id="id_password" class="form-control" placeholder="••••••••" required>
             </div>
 
-            <div class="mb-4 text-end">
-                <a href="{% url 'password_reset' %}" class="text-decoration-none small" style="color: var(--azul-seniat);">
+            <div class="d-flex justify-content-between align-items-center mb-4 px-1">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="rememberMe">
+                    <label class="form-check-label text-muted small" for="rememberMe">
+                        Recordarme
+                    </label>
+                </div>
+                <a href="{% url 'password_reset' %}" class="text-decoration-none small fw-bold" style="color: var(--azul-claro);">
                     ¿Olvidó su contraseña?
                 </a>
             </div>
 
             <div class="d-grid">
-                <button type="submit" class="btn btn-login btn-lg shadow-sm">
-                    Entrar al Sistema ➔
+                <button type="submit" class="btn btn-login shadow-sm">
+                    Iniciar Sesión
                 </button>
             </div>
         </form>
     </div>
-    
-    <div class="card-footer bg-white border-0 text-center pb-4">
-        <small class="text-muted">División de Informática - Maturín</small>
-    </div>
+
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

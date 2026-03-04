@@ -1,23 +1,21 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="row justify-content-center">
+<div class="row justify-content-center mt-3">
     <div class="col-md-8 col-lg-6">
-        <div class="card shadow-lg border-0">
-            <div class="card-header text-white" style="background-color: var(--azul-seniat);">
-                <h4 class="mb-0 py-2">👤 Registrar Nuevo Usuario</h4>
+        <div class="card shadow-sm border-0" style="border-radius: 16px; overflow: hidden;">
+            <div class="card-header text-white p-4" style="background: linear-gradient(135deg, var(--azul-seniat) 0%, #0a58ca 100%); border-bottom: none;">
+                <h4 class="mb-1 fw-bold">👤 Registrar Nuevo Usuario</h4>
+                <p class="mb-0 text-white-50 small">Complete los datos para dar de alta a un funcionario.</p>
             </div>
             
-            <div class="card-body p-4 bg-white">
-                <p class="text-muted small">Complete todos los campos para dar de alta a un funcionario en el sistema.</p>
-                <hr>
-                
+            <div class="card-body p-4 p-md-5 bg-white">
                 <form method="post" novalidate>
                     {% csrf_token %}
                     
                     {% for field in form %}
-                    <div class="mb-3">
-                        <label class="form-label fw-bold" style="color: var(--azul-seniat);">
+                    <div class="mb-4">
+                        <label class="form-label fw-bold mb-1" style="color: var(--azul-seniat);">
                             {{ field.label }}
                             {% if field.field.required %}
                                 <span class="text-danger fs-5 lh-1">*</span>
@@ -27,28 +25,24 @@
                         {{ field }} 
 
                         {% if field.help_text %}
-                            <div class="form-text text-muted small">{{ field.help_text }}</div>
+                            <div class="form-text text-muted small mt-1">{{ field.help_text }}</div>
                         {% endif %}
                         
                         {% for error in field.errors %}
-                            <div class="text-danger small fw-bold">⚠️ {{ error }}</div>
+                            <div class="text-danger small fw-bold mt-1">⚠️ {{ error }}</div>
                         {% endfor %}
                     </div>
                     {% endfor %}
 
-                    <div class="d-grid gap-2 mt-4">
-                        <button type="submit" class="btn text-white btn-lg shadow-sm" style="background-color: var(--azul-seniat);">
+                    <div class="d-grid gap-3 mt-5">
+                        <button type="submit" class="btn text-white btn-lg shadow-sm fw-bold" style="background-color: var(--azul-seniat); border-radius: 10px;">
                             💾 Guardar Usuario
                         </button>
-                        <a href="{% url 'listar_usuarios' %}" class="btn btn-outline-secondary">
+                        <a href="{% url 'listar_usuarios' %}" class="btn btn-light border fw-bold text-muted" style="border-radius: 10px;">
                             Cancelar y volver
                         </a>
                     </div>
                 </form>
-            </div>
-            
-            <div class="card-footer bg-light text-center py-3">
-                <small class="text-muted">División de Informática - SENIAT Maturín</small>
             </div>
         </div>
     </div>
@@ -59,9 +53,11 @@
         var inputs = document.querySelectorAll('input, select, textarea');
         inputs.forEach(function(input) {
             if (input.tagName === 'SELECT') {
-                input.classList.add('form-select');
-            } else {
-                input.classList.add('form-control');
+                input.classList.add('form-select', 'bg-light');
+                input.style.borderRadius = '8px';
+            } else if (input.type !== 'submit' && input.type !== 'hidden' && input.type !== 'checkbox') {
+                input.classList.add('form-control', 'bg-light');
+                input.style.borderRadius = '8px';
             }
         });
     });
