@@ -143,14 +143,19 @@
                         <i class="bi bi-pc-display me-2 fs-5 align-middle"></i> Equipos
                     </a>
                 </li>
-                
-{% if user.perfilusuario.cargo == 'Administrador' or user.perfilusuario.cargo == 'Supervisor' or user.is_superuser %}
-    <li class="nav-item">
-        <a class="nav-link {% if 'usuario' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'listar_usuarios' %}">
-            <i class="bi bi-people-fill me-2 fs-5 align-middle"></i> Usuarios
-        </a>
-    </li>
-{% endif %}
+                <li class="nav-item">
+                    <a class="nav-link ms-4 {% if 'falla' in request.resolver_match.url_name %}active{% endif %} text-warning" href="{% url 'equipos_con_falla' %}" style="font-size: 0.9rem;">
+                        <i class="bi bi-shield-exclamation me-1"></i> Equipos Críticos
+                    </a>
+                </li>
+          
+                {% if user.perfilusuario.cargo == 'Administrador' or user.perfilusuario.cargo == 'Supervisor' or user.is_superuser %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'usuario' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'listar_usuarios' %}">
+                            <i class="bi bi-people-fill me-2 fs-5 align-middle"></i> Usuarios
+                        </a>
+                    </li>
+                {% endif %}
             </ul>
         {% endif %}
 
@@ -160,11 +165,6 @@
                 <li class="nav-item">
                     <a class="nav-link {% if 'dashboard_reportes' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'dashboard_reportes' %}">
                         <i class="bi bi-pie-chart-fill me-2 fs-5 align-middle"></i> Reportes
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {% if 'falla' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'equipos_con_falla' %}">
-                        <i class="bi bi-shield-exclamation me-2 fs-5 align-middle"></i> Equipos Críticos
                     </a>
                 </li>
             </ul>

@@ -1,0 +1,44 @@
+[
+{
+    "model": "gestion_tickets.area",
+    "pk": 2,
+    "fields": {
+        "nombre_area": "Recaudación"
+    }
+},
+{
+    "model": "gestion_tickets.area",
+    "pk": 3,
+    "fields": {
+        "nombre_area": "Sujetos pasivos especiales"
+    }
+},
+{
+    "model": "gestion_tickets.area",
+    "pk": 4,
+    "fields": {
+        "nombre_area": "Sumario"
+    }
+},
+{
+    "model": "gestion_tickets.area",
+    "pk": 5,
+    "fields": {
+        "nombre_area": "Administración"
+    }
+},
+{
+    "model": "gestion_tickets.area",
+    "pk": 6,
+    "fields": {
+        "nombre_area": "Fiscalización"
+    }
+},
+{
+    "model": "gestion_tickets.area",
+    "pk": 7,
+    "fields": {
+        "nombre_area": "Atención al contribuyente"
+    }
+}
+]
